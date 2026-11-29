@@ -1,0 +1,35 @@
+<idea-plugin>
+    <id>net.exinho.typstwriter</id>
+    <name>Typstwriter</name>
+    <vendor>Typstwriter contributors</vendor>
+
+    <description><![CDATA[
+        Unofficial community plugin that brings first-class
+        <a href="https://typst.app">Typst</a> support to IntelliJ-based IDEs
+        such as IntelliJ IDEA and PyCharm.
+        <ul>
+            <li>Syntax highlighting for <code>.typ</code> files</li>
+            <li>Code completion, diagnostics and navigation powered by Tinymist</li>
+            <li>Live preview with synchronized scrolling</li>
+            <li>PDF export with page range and resolution settings</li>
+        </ul>
+        Typstwriter is not affiliated with or endorsed by Typst GmbH.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lsp</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Typst"
+                  language="Typst"
+                  extensions="typ"
+                  implementationClass="net.exinho.typstwriter.lang.TypstFileType"
+                  fieldName="INSTANCE"/>
+        <lang.parserDefinition language="Typst"
+                               implementationClass="net.exinho.typstwriter.lang.TypstParserDefinition"/>
+        <lang.syntaxHighlighterFactory language="Typst"
+                                       implementationClass="net.exinho.typstwriter.lang.TypstSyntaxHighlighterFactory"/>
+        <lang.commenter language="Typst"
+                        implementationClass="net.exinho.typstwriter.lang.TypstCommenter"/>
+    </extensions>
+</idea-plugin>
