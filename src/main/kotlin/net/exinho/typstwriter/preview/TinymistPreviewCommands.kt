@@ -22,9 +22,19 @@ object TinymistPreviewCommands {
     fun startArguments(taskId: String, inputPath: String): List<String> =
         listOf("--task-id", taskId, "--data-plane-host", "127.0.0.1:0", "--no-open", inputPath)
 
-    /** Reads the port of the static preview server from the command result. */
+    /**
+     * Reads the port of the static preview server from the command result.
+     *
+     * Depending on the IDE's JSON handling the result arrives either as a Gson [JsonObject] or as a
+     * plain `Map` whose numbers are `Double`s, so both shapes are accepted.
+     */
     fun parseEndpoint(result: Any?): PreviewEndpoint {
-        val port = (result as? JsonObject)?.get("staticServerPort")?.takeIf { it.isJsonPrimitive }?.asInt
+        val raw: Any? = when (result) {
+            is JsonObject -> result.get("staticServerPort")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asNumber
+            is Map<*, *> -> result["staticServerPort"]
+            else -> null
+        }
+        val port = (raw as? Number)?.toInt()
             ?: throw IOException("Tinymist did not report a preview port (result: $result).")
         return PreviewEndpoint(port)
     }

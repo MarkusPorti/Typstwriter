@@ -24,8 +24,29 @@ class TinymistPreviewCommandsTest {
     }
 
     @Test
+    fun `parses the map shape delivered by the IDE`() {
+        // This is what the platform LSP client really returns: a Map with Double numbers.
+        val result = mapOf(
+            "dataPlanePort" to 33185.0,
+            "isPrimary" to true,
+            "staticServerAddr" to "127.0.0.1:33185",
+            "staticServerPort" to 33185.0,
+        )
+        assertEquals(33185, TinymistPreviewCommands.parseEndpoint(result).port)
+    }
+
+    @Test
     fun `rejects unexpected results`() {
-        for (result in listOf(null, JsonParser.parseString("{}"), JsonParser.parseString("""{"staticServerPort": null}"""))) {
+        val unexpected = listOf(
+            null,
+            "text",
+            emptyMap<String, Any>(),
+            mapOf("staticServerPort" to "33185"),
+            JsonParser.parseString("{}"),
+            JsonParser.parseString("""{"staticServerPort": null}"""),
+            JsonParser.parseString("""{"staticServerPort": "33185"}"""),
+        )
+        for (result in unexpected) {
             try {
                 TinymistPreviewCommands.parseEndpoint(result)
                 assertTrue("expected an IOException for $result", false)
