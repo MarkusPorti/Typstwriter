@@ -50,7 +50,14 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            recommended()
+            // `-PverifierIde=/path/to/ide[,/path/to/other]` verifies against local installations,
+            // which is much faster than downloading the recommended IDEs.
+            val localIdes = providers.gradleProperty("verifierIde").orNull?.split(',')?.filter { it.isNotBlank() }
+            if (localIdes.isNullOrEmpty()) {
+                recommended()
+            } else {
+                localIdes.forEach { local(file(it.trim())) }
+            }
         }
     }
 }

@@ -3,7 +3,7 @@ package net.exinho.typstwriter.preview
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
@@ -14,20 +14,12 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.platform.lsp.api.LspServer
-import com.intellij.platform.lsp.api.LspServerManager
-import com.intellij.platform.lsp.api.LspServerManagerListener
-import com.intellij.platform.lsp.api.LspServerState
 import com.intellij.ui.components.JBLabel
-import com.intellij.ui.jcef.JBCefApp
-import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.util.SingleAlarm
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import net.exinho.typstwriter.lsp.TypstLsp
 import net.exinho.typstwriter.project.TypstMainFileListener
 import net.exinho.typstwriter.settings.TypstSettings
-import net.exinho.typstwriter.tinymist.TinymistLocator
 import net.exinho.typstwriter.tinymist.TinymistSetup
 import java.awt.BorderLayout
 import java.awt.CardLayout
@@ -35,7 +27,6 @@ import java.awt.GridBagLayout
 import java.awt.Point
 import java.awt.event.HierarchyEvent
 import java.beans.PropertyChangeListener
-import java.util.UUID
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
@@ -44,35 +35,31 @@ import javax.swing.SwingConstants
 /**
  * The rendered-document half of the Typst split editor.
  *
- * The preview is produced by Tinymist's preview server, which is started through the language
- * server (so the document is compiled once and unsaved changes show up live) and displayed in an
- * embedded browser (JCEF). The preview is started lazily, when the component is first shown.
+ * The editor itself is only a window onto a shared [TypstPreviewSession]: it shows the session's
+ * state (or its browser) while visible and forwards the position of the source editor to it.
  */
 class TypstPreviewEditor(
     private val project: Project,
     private val file: VirtualFile,
 ) : UserDataHolderBase(), FileEditor {
 
-    // A fresh id per start, so a restarted preview never clashes with the one being shut down.
-    private var taskId = newTaskId()
     private val root = JPanel(CardLayout())
+    private val browserHost = JPanel(BorderLayout())
     private val messageLabel = JBLabel("", SwingConstants.CENTER)
     private val actionButton = JButton().apply { isVisible = false }
-    private var browser: JBCefBrowser? = null
 
-    // Accessed on the EDT only.
-    private var started = false
+    // All of the following is accessed on the EDT only.
     private var disposed = false
-    private var previewServer: LspServer? = null
-    private var starting = false
-    private var currentEndpoint: PreviewEndpoint? = null
-    private var restartRequested = false
-    private var lastSent: SourcePosition? = null
-    private val scrollAlarm = SingleAlarm(::sendPendingScroll, SCROLL_DEBOUNCE_MS, this)
+    private var subscribedToMainFile = false
+    private var session: TypstPreviewSession? = null
+    private var sessionListener: Disposable? = null
+
     private var pendingScroll: SourcePosition? = null
+    private val scrollAlarm = SingleAlarm(::sendPendingScroll, SCROLL_DEBOUNCE_MS, this)
 
     init {
         root.add(createMessagePanel(), MESSAGE_CARD)
+        root.add(browserHost, BROWSER_CARD)
         showMessage("Preview not started yet.")
         root.addHierarchyListener { event ->
             if (event.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L && root.isShowing) onShown()
@@ -90,112 +77,82 @@ class TypstPreviewEditor(
         return panel
     }
 
+    /** Called every time the editor becomes visible; the browser may have been used by another editor meanwhile. */
     private fun onShown() {
-        if (started || disposed) return
-        started = true
-        LspServerManager.getInstance(project).addLspServerManagerListener(object : LspServerManagerListener {
-            override fun serverStateChanged(lspServer: LspServer) {
-                ApplicationManager.getApplication().invokeLater { onServerStateChanged(lspServer) }
-            }
-        }, this, true)
-        project.messageBus.connect(this).subscribe(TypstMainFileListener.TOPIC, TypstMainFileListener {
-            ApplicationManager.getApplication().invokeLater { restart() }
-        })
-        refresh()
-    }
-
-    /** Re-renders from scratch, e.g. because a different main file was selected. */
-    private fun restart() {
-        if (!started || disposed) return
-        if (starting) {
-            restartRequested = true
-            return
-        }
-        previewServer?.let { TinymistPreviewCommands.kill(it, taskId) }
-        previewServer = null
-        currentEndpoint = null
-        lastSent = null
-        refresh()
-    }
-
-    private fun onServerStateChanged(server: LspServer) {
         if (disposed) return
-        if (server.state == LspServerState.Running && server !== previewServer) {
-            refresh()
-        } else if (server === previewServer && server.state != LspServerState.Running) {
-            previewServer = null
-            currentEndpoint = null
-            refresh()
+        if (!subscribedToMainFile) {
+            subscribedToMainFile = true
+            project.messageBus.connect(this).subscribe(TypstMainFileListener.TOPIC, TypstMainFileListener {
+                ApplicationManager.getApplication().invokeLater { if (root.isShowing) attachSession() }
+            })
         }
+        attachSession()
     }
 
-    /** Brings the preview in line with the current state of the language server. */
-    private fun refresh() {
-        if (disposed || starting) return
-        val server = TypstLsp.runningServer(project)
-        if (server == null) {
-            if (TinymistLocator.locate() == null) {
-                showMessage("Tinymist is needed to render a preview.", "Download Tinymist") {
-                    TinymistSetup.downloadAndRestart(project)
-                }
-            } else {
-                showMessage("Waiting for the Typst language server…")
-            }
-            return
-        }
-        if (server === previewServer) return
+    /** Makes sure this editor observes the session of the document that is currently the preview target. */
+    private fun attachSession() {
+        if (disposed) return
         if (!file.isInLocalFileSystem) {
+            detachSession()
             showMessage("Only files on the local file system can be previewed.")
             return
         }
-        start(server)
+        val target = PreviewTargets.resolve(project, file)
+        if (session?.target != target) {
+            detachSession()
+            val service = TypstPreviewService.getInstance(project)
+            val acquired = service.acquire(target)
+            val listenerParent = Disposer.newDisposable(this, "typst preview session listener")
+            session = acquired
+            sessionListener = listenerParent
+            acquired.addListener(listenerParent) { render() }
+        }
+        render()
     }
 
-    private fun start(server: LspServer) {
-        starting = true
-        showMessage("Starting preview…")
-        val input = PreviewTargets.resolve(project, file)
-        val startedTaskId = newTaskId().also { taskId = it }
-        ApplicationManager.getApplication().executeOnPooledThread {
-            val result = runCatching { TinymistPreviewCommands.start(server, startedTaskId, input.path) }
-            ApplicationManager.getApplication().invokeLater {
-                starting = false
-                if (disposed || restartRequested) {
-                    result.onSuccess { TinymistPreviewCommands.kill(server, startedTaskId) }
-                    if (restartRequested && !disposed) {
-                        restartRequested = false
-                        refresh()
-                    }
-                    return@invokeLater
+    private fun detachSession() {
+        sessionListener?.let { Disposer.dispose(it) }
+        sessionListener = null
+        session?.let { TypstPreviewService.getInstance(project).release(it) }
+        session = null
+    }
+
+    private fun render() {
+        val current = session ?: return
+        if (disposed || !root.isShowing) return
+        when (val state = current.state) {
+            TypstPreviewSession.State.WaitingForServer -> showMessage("Waiting for the Typst language server…")
+            TypstPreviewSession.State.Starting -> showMessage("Starting preview…")
+            TypstPreviewSession.State.MissingTinymist ->
+                showMessage("Tinymist is needed to render a preview.", "Download Tinymist") {
+                    TinymistSetup.downloadAndRestart(project)
                 }
-                result.onSuccess { endpoint ->
-                    previewServer = server
-                    currentEndpoint = endpoint
-                    lastSent = null
-                    showPreview(endpoint)
-                }.onFailure { error ->
-                    LOG.warn("Could not start the preview", error)
-                    showMessage("Could not start the preview: ${error.message}", "Retry") { refresh() }
-                }
-            }
+            is TypstPreviewSession.State.Failed ->
+                showMessage("Could not start the preview: ${state.message}", "Retry") { current.retry() }
+            is TypstPreviewSession.State.Running -> showBrowser(current, state.endpoint)
         }
     }
 
-    private fun showPreview(endpoint: PreviewEndpoint) {
-        if (!JBCefApp.isSupported()) {
+    private fun showBrowser(current: TypstPreviewSession, endpoint: PreviewEndpoint) {
+        val browser = current.browser
+        if (browser == null) {
             showMessage("This IDE runtime does not support the embedded browser (JCEF).", "Open Preview in Browser") {
                 BrowserUtil.browse(endpoint.url)
             }
             return
         }
-        val existing = browser
-        if (existing != null) {
-            existing.loadURL(endpoint.url)
-        } else {
-            val created = JBCefBrowser(endpoint.url)
-            Disposer.register(this, created)
-            browser = created
-            root.add(created.component, BROWSER_CARD)
+        val component = browser.component
+        if (component.parent !== browserHost) {
+            // The browser is shared: take it over from whichever editor showed it last.
+            component.parent?.let { previous ->
+                previous.remove(component)
+                previous.revalidate()
+                previous.repaint()
+            }
+            browserHost.removeAll()
+            browserHost.add(component, BorderLayout.CENTER)
+            browserHost.revalidate()
+            browserHost.repaint()
         }
         (root.layout as CardLayout).show(root, BROWSER_CARD)
     }
@@ -213,11 +170,13 @@ class TypstPreviewEditor(
 
     /** Mirrors the caret and scroll position of [editor] in the preview, depending on the settings. */
     fun bindSourceEditor(editor: Editor) {
+        val lines = DocumentLines(editor.document)
         editor.caretModel.addCaretListener(object : CaretListener {
             override fun caretPositionChanged(event: CaretEvent) {
                 if (!TypstSettings.getInstance().state.scrollSyncMode.followsCursor) return
-                val position = event.newPosition
-                requestScroll(SourcePosition(position.line, position.column))
+                val offset = editor.caretModel.offset
+                val line = editor.document.getLineNumber(offset)
+                requestScroll(ScrollTargets.forCaret(lines, line, offset - editor.document.getLineStartOffset(line)))
             }
         }, this)
         editor.scrollingModel.addVisibleAreaListener(VisibleAreaListener { event ->
@@ -226,25 +185,20 @@ class TypstPreviewEditor(
             val area = event.newRectangle
             if (old != null && old.y == area.y) return@VisibleAreaListener // only scrolled horizontally or resized
             val middle = editor.xyToLogicalPosition(Point(0, area.y + area.height / 2))
-            requestScroll(SourcePosition(middle.line, 0))
+            requestScroll(ScrollTargets.forVisibleLine(lines, middle.line))
         }, this)
     }
 
-    private fun requestScroll(position: SourcePosition) {
-        if (currentEndpoint == null || disposed) return
+    private fun requestScroll(position: SourcePosition?) {
+        if (position == null || disposed || session == null) return
         pendingScroll = position
         scrollAlarm.cancelAndRequest()
     }
 
     private fun sendPendingScroll() {
         val position = pendingScroll ?: return
-        val server = previewServer ?: return
-        if (position == lastSent) return
-        lastSent = position
-        val currentTask = taskId
-        ApplicationManager.getApplication().executeOnPooledThread {
-            TinymistPreviewCommands.scroll(server, currentTask, file.path, position.line, position.character)
-        }
+        if (disposed || !root.isShowing) return
+        session?.scrollTo(file.path, position)
     }
 
     override fun getComponent(): JComponent = root
@@ -267,22 +221,19 @@ class TypstPreviewEditor(
 
     override fun dispose() {
         disposed = true
-        previewServer?.let { server ->
-            ApplicationManager.getApplication().executeOnPooledThread {
-                runCatching { TinymistPreviewCommands.kill(server, taskId) }
-            }
-        }
-        previewServer = null
+        detachSession()
     }
 
-    /** A 0-based position in the source file. */
-    private data class SourcePosition(val line: Int, val character: Int)
+    private class DocumentLines(private val document: Document) : LineSource {
+        override val lineCount: Int get() = document.lineCount
+
+        override fun lineText(line: Int): String =
+            document.getText(com.intellij.openapi.util.TextRange(document.getLineStartOffset(line), document.getLineEndOffset(line)))
+    }
 
     private companion object {
         const val SCROLL_DEBOUNCE_MS = 120
-        fun newTaskId() = "typstwriter-" + UUID.randomUUID()
         const val MESSAGE_CARD = "message"
         const val BROWSER_CARD = "browser"
-        val LOG = logger<TypstPreviewEditor>()
     }
 }

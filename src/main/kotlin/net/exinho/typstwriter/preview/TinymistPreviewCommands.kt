@@ -15,6 +15,7 @@ data class PreviewEndpoint(val port: Int) {
  * All functions block and must not be called on the EDT.
  */
 object TinymistPreviewCommands {
+    private const val REQUEST_TIMEOUT_MS = 30_000
     private const val START = "tinymist.doStartPreview"
     private const val KILL = "tinymist.doKillPreview"
     private const val SCROLL = "tinymist.scrollPreview"
@@ -48,7 +49,8 @@ object TinymistPreviewCommands {
 
     @Throws(IOException::class)
     fun start(server: LspServer, taskId: String, inputPath: String): PreviewEndpoint {
-        val result = server.sendRequestSync {
+        // Always pass the timeout explicitly: the synthetic default-argument bridge does not exist in newer IDEs.
+        val result = server.sendRequestSync(REQUEST_TIMEOUT_MS) {
             it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath))))
         }
         return parseEndpoint(result)

@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Scroll synchronization: Tinymist only resolves positions inside rendered text, so scroll and caret positions are now nudged into the text (previously the editor position was never found).
+- Switching between files of the same document no longer restarts the preview: one preview (and one browser) is shared per document and kept alive briefly after the last editor closes.
+- Plugin Verifier failures on newer IDEs: no more use of internal LSP API, and no dependency on a Kotlin default-argument bridge that newer platforms lack.
+- Removed usages of deprecated platform APIs where a replacement exists.
+- Tinymist's custom notifications no longer flood the IDE log with warnings.
+
+### Changed
+- CI no longer runs on `main`; it runs on `beta` and `release` and manually. Publishing is manual-only.
+
 ### Added
 - Project skeleton: Gradle build, plugin descriptor, CI.
 - `.typ` file type, baseline lexer and syntax highlighting, comment toggling.

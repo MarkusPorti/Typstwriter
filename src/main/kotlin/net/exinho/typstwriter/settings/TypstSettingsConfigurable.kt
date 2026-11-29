@@ -3,7 +3,6 @@ package net.exinho.typstwriter.settings
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.BoundSearchableConfigurable
 import com.intellij.openapi.ui.DialogPanel
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindText
@@ -21,7 +20,7 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
             group("Tinymist Language Server") {
                 row("Executable:") {
                     textFieldWithBrowseButton(
-                        FileChooserDescriptorFactory.createSingleFileDescriptor().withTitle("Select Tinymist Executable"),
+                        FileChooserDescriptorFactory.singleFile().withTitle("Select Tinymist Executable"),
                     )
                         .bindText(state::customTinymistPath)
                         .align(AlignX.FILL)
@@ -38,10 +37,7 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
             }
             group("Preview") {
                 row("Scroll synchronization:") {
-                    comboBox(
-                        ScrollSyncMode.entries,
-                        SimpleListCellRenderer.create("") { it.displayName },
-                    ).bindItem(state::scrollSyncMode.toNullableProperty())
+                    comboBox(ScrollSyncMode.entries).bindItem(state::scrollSyncMode.toNullableProperty())
                         .comment("Controls whether the preview follows the cursor and the scroll position of the editor.")
                 }
             }

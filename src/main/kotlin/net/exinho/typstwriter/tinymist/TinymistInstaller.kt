@@ -3,7 +3,7 @@ package net.exinho.typstwriter.tinymist
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.progress.ProgressIndicator
-import com.intellij.openapi.util.io.FileUtil
+import com.intellij.openapi.util.io.NioFiles
 import com.intellij.util.io.Decompressor
 import com.intellij.util.io.HttpRequests
 import java.io.IOException
@@ -57,11 +57,11 @@ class TinymistInstaller {
             if (!Files.isRegularFile(executable)) throw IOException("The archive does not contain ${asset.executableName}.")
             executable.toFile().setExecutable(true)
 
-            FileUtil.delete(installDir)
+            NioFiles.deleteRecursively(installDir)
             Files.move(unpacked, installDir, StandardCopyOption.ATOMIC_MOVE)
             return installDir.resolve(asset.executableName)
         } finally {
-            FileUtil.delete(workDir)
+            NioFiles.deleteRecursively(workDir)
         }
     }
 

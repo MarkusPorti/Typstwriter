@@ -52,15 +52,26 @@ cd Typstwriter
 ./gradlew runIde        # start a sandbox IDE (IntelliJ IDEA Ultimate 2025.2) with the plugin
 ./gradlew check         # run tests
 ./gradlew buildPlugin   # build the distributable ZIP into build/distributions
-./gradlew verifyPlugin  # run the JetBrains Plugin Verifier against recent IDEs
+./gradlew verifyPlugin  # run the JetBrains Plugin Verifier against recent IDEs (downloads several GB)
+./gradlew verifyPlugin -PverifierIde=/path/to/ide   # ... or against a locally installed IDE (fast)
 ```
 
 The first `runIde` downloads the IDE (about 1 GB) and takes a few minutes. Later runs reuse the Gradle cache.
 
-## Releasing
+## Branches, CI and releases
 
-Pushing a tag like `v0.1.0` runs the release workflow, which publishes to the JetBrains Marketplace.
-It needs these repository secrets: `PUBLISH_TOKEN`, `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, `PRIVATE_KEY_PASSWORD`.
+| Branch | Purpose | CI |
+|---|---|---|
+| `main` | Development state | none (saves resources) |
+| `beta` | Release candidates; used to test changes including a deployment | runs on every push |
+| `release` | Released state | runs on every push |
+
+Workflow: develop on `main`, merge into `beta` for a test run, and merge into `release` for the actual release.
+The CI (`.github/workflows/ci.yml`) builds, runs the tests and the JetBrains Plugin Verifier. It can also be started manually for any branch from the *Actions* tab.
+
+Publishing to the JetBrains Marketplace is never automatic. Start the CI manually on `beta` or `release` and tick *publish*.
+The version in `gradle.properties` decides the channel: a pre-release suffix such as `0.2.0-beta.1` goes to the `beta` channel, anything else to `default`.
+The repository needs these secrets: `PUBLISH_TOKEN`, `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, `PRIVATE_KEY_PASSWORD`.
 The very first version of a plugin has to be uploaded manually through the Marketplace web UI.
 
 ## License

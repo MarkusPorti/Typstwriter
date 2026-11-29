@@ -28,7 +28,7 @@ object TinymistLocator {
             return if (path != null && Files.isRegularFile(path)) TinymistLocation(path, TinymistSource.CUSTOM) else null
         }
         service<TinymistInstaller>().managedExecutable()?.let { return TinymistLocation(it, TinymistSource.MANAGED) }
-        PathEnvironmentVariableUtil.findInPath("tinymist")?.let { return TinymistLocation(it.toPath(), TinymistSource.PATH) }
+        PathEnvironmentVariableUtil.findAllExeFilesInPath("tinymist").firstOrNull()?.let { return TinymistLocation(it.toPath(), TinymistSource.PATH) }
         return null
     }
 }

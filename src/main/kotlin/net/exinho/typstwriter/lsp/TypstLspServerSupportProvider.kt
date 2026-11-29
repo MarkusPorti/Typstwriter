@@ -3,7 +3,10 @@ package net.exinho.typstwriter.lsp
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.google.gson.JsonElement
+import com.intellij.platform.lsp.api.Lsp4jClient
 import com.intellij.platform.lsp.api.LspServer
+import com.intellij.platform.lsp.api.LspServerNotificationsHandler
 import com.intellij.platform.lsp.api.LspServerSupportProvider
 import com.intellij.platform.lsp.api.ProjectWideLspServerDescriptor
 import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
@@ -11,6 +14,7 @@ import net.exinho.typstwriter.icons.TypstIcons
 import net.exinho.typstwriter.settings.TypstSettingsConfigurable
 import net.exinho.typstwriter.tinymist.TinymistLocator
 import net.exinho.typstwriter.tinymist.TinymistSetup
+import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
@@ -41,6 +45,26 @@ class TypstLspServerDescriptor(project: Project, private val executable: Path) :
 
     override fun createCommandLine(): GeneralCommandLine =
         GeneralCommandLine(executable.toString(), "lsp").withCharset(StandardCharsets.UTF_8)
+
+    override fun createLsp4jClient(handler: LspServerNotificationsHandler): Lsp4jClient = TypstLsp4jClient(handler)
+}
+
+/**
+ * Receives Tinymist's custom notifications. The IDE has no use for them, but without a handler it
+ * logs a warning for every single one.
+ */
+class TypstLsp4jClient(handler: LspServerNotificationsHandler) : Lsp4jClient(handler) {
+    @JsonNotification("tinymist/documentOutline")
+    fun documentOutline(params: JsonElement?) {
+    }
+
+    @JsonNotification("tinymist/preview/dispose")
+    fun previewDispose(params: JsonElement?) {
+    }
+
+    @JsonNotification("tinymist/preview/windowState")
+    fun previewWindowState(params: JsonElement?) {
+    }
 }
 
 /** Helpers to reach the running Typst language server of a project. */

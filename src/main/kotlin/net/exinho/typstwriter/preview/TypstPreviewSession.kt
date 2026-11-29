@@ -1,0 +1,168 @@
+package net.exinho.typstwriter.preview
+
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.lsp.api.LspServer
+import com.intellij.ui.jcef.JBCefApp
+import com.intellij.ui.jcef.JBCefBrowser
+import net.exinho.typstwriter.lsp.TypstLsp
+import net.exinho.typstwriter.tinymist.TinymistLocator
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import javax.swing.Timer
+
+/**
+ * One running Tinymist preview of one Typst document, shared by all editors that show it.
+ *
+ * Sharing is what makes switching between the chapters of a multi-file project instant: the preview
+ * task and the embedded browser live here, and an editor only hosts the browser while it is visible.
+ * All members must be used on the EDT unless stated otherwise.
+ */
+class TypstPreviewSession(private val project: Project, val target: VirtualFile) : Disposable {
+    sealed interface State {
+        data object WaitingForServer : State
+        data object MissingTinymist : State
+        data object Starting : State
+        data class Running(val endpoint: PreviewEndpoint) : State
+        data class Failed(val message: String) : State
+    }
+
+    var state: State = State.WaitingForServer
+        private set
+
+    /** The embedded browser showing the preview; `null` until the preview runs or if JCEF is unsupported. */
+    var browser: JBCefBrowser? = null
+        private set
+
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private var timer: Timer? = null
+    private var taskId = ""
+    private var previewServer: LspServer? = null
+    private var failedServer: LspServer? = null
+    private var starting = false
+    private var disposed = false
+    private var lastScroll: Pair<String, SourcePosition>? = null
+
+    /** Calls [listener] whenever [state] changes, until [parent] is disposed. */
+    fun addListener(parent: Disposable, listener: () -> Unit) {
+        listeners += listener
+        if (timer == null) startPolling()
+        Disposer.register(parent) {
+            listeners -= listener
+            if (listeners.isEmpty()) stopPolling()
+        }
+        refresh()
+    }
+
+    /** Forgets a failure and tries to start the preview again. */
+    fun retry() {
+        failedServer = null
+        refresh()
+    }
+
+    /** Scrolls the preview to a source position, if it is running. */
+    fun scrollTo(path: String, position: SourcePosition) {
+        val server = previewServer ?: return
+        if (state !is State.Running) return
+        val request = path to position
+        if (request == lastScroll) return
+        lastScroll = request
+        val id = taskId
+        ApplicationManager.getApplication().executeOnPooledThread {
+            TinymistPreviewCommands.scroll(server, id, path, position.line, position.character)
+        }
+    }
+
+    // The language server API offers no stable event for "server (re)started" that plugins may use,
+    // so the session polls the cheap in-memory server state while an editor is showing it.
+    private fun startPolling() {
+        timer = Timer(POLL_INTERVAL_MS) { refresh() }.apply { start() }
+    }
+
+    private fun stopPolling() {
+        timer?.stop()
+        timer = null
+    }
+
+    private fun refresh() {
+        if (disposed || starting) return
+        val server = TypstLsp.runningServer(project)
+        when {
+            server == null -> {
+                previewServer = null
+                lastScroll = null
+                update(if (TinymistLocator.locate() == null) State.MissingTinymist else State.WaitingForServer)
+            }
+            server === previewServer -> Unit
+            server === failedServer -> Unit
+            else -> start(server)
+        }
+    }
+
+    private fun start(server: LspServer) {
+        starting = true
+        update(State.Starting)
+        val id = "typstwriter-" + UUID.randomUUID()
+        taskId = id
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path) }
+            ApplicationManager.getApplication().invokeLater {
+                starting = false
+                if (disposed) {
+                    result.onSuccess { TinymistPreviewCommands.kill(server, id) }
+                    return@invokeLater
+                }
+                result.onSuccess { endpoint ->
+                    previewServer = server
+                    failedServer = null
+                    lastScroll = null
+                    showInBrowser(endpoint)
+                    update(State.Running(endpoint))
+                }.onFailure { error ->
+                    LOG.warn("Could not start the preview of ${target.path}", error)
+                    failedServer = server
+                    update(State.Failed(error.message ?: error.javaClass.simpleName))
+                }
+            }
+        }
+    }
+
+    private fun showInBrowser(endpoint: PreviewEndpoint) {
+        if (!JBCefApp.isSupported()) return
+        val existing = browser
+        if (existing != null) {
+            existing.loadURL(endpoint.url)
+        } else {
+            browser = JBCefBrowser(endpoint.url).also { Disposer.register(this, it) }
+        }
+    }
+
+    private fun update(newState: State) {
+        if (newState == state) return
+        state = newState
+        listeners.forEach { it() }
+    }
+
+    override fun dispose() {
+        disposed = true
+        stopPolling()
+        listeners.clear()
+        val server = previewServer
+        val id = taskId
+        previewServer = null
+        if (server != null) {
+            ApplicationManager.getApplication().executeOnPooledThread {
+                runCatching { TinymistPreviewCommands.kill(server, id) }
+            }
+        }
+    }
+
+    private companion object {
+        const val POLL_INTERVAL_MS = 700
+        val LOG = logger<TypstPreviewSession>()
+    }
+}

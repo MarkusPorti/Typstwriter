@@ -11,4 +11,7 @@ enum class ScrollSyncMode(val displayName: String) {
 
     /** Whether scrolling the editor scrolls the preview. */
     val followsScrolling: Boolean get() = this == SCROLL_AND_CURSOR
+
+    // Shown by the settings combo box.
+    override fun toString(): String = displayName
 }
