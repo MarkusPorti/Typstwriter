@@ -4,12 +4,12 @@ An unofficial, open-source [Typst](https://typst.app) plugin for IntelliJ-based 
 (IntelliJ IDEA, PyCharm, and friends), built on top of the
 [Tinymist](https://github.com/Myriad-Dreamin/tinymist) language server.
 
-> **Status:** early development. Only the project skeleton and baseline syntax highlighting exist so far.
+> **Status:** early development. Baseline highlighting and the Tinymist language server integration exist; preview and export are still to come.
 
 ## Planned features
 
 - [x] `.typ` file type and baseline syntax highlighting
-- [ ] Code completion, diagnostics, hover and navigation via Tinymist (LSP)
+- [x] Code completion, diagnostics, hover, navigation, formatting and semantic highlighting via Tinymist (LSP)
 - [ ] Preview: source only, split, or rendered only (like the Markdown plugin)
 - [ ] Configurable main file per project
 - [ ] Synchronized scrolling between source and preview
@@ -20,7 +20,7 @@ See [ROADMAP.md](ROADMAP.md) for details.
 ## Requirements
 
 - An IntelliJ-based IDE, version **2025.2 or newer** (the plugin relies on the platform LSP API).
-- Tinymist is downloaded automatically on first use (planned); you can also point the plugin to your own binary.
+- [Tinymist](https://github.com/Myriad-Dreamin/tinymist) as language server. When none is found, Typstwriter offers to download a pinned, checksum-verified release. You can also use `tinymist` from your `PATH` or choose an executable under *Settings | Tools | Typstwriter*.
 
 ## Building from source
 

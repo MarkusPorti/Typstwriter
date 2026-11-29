@@ -12,7 +12,7 @@ Architecture decisions:
 | Phase | Content |
 |---|---|
 | 0 – Setup | Repo, Gradle build, CI, license, vendor profile **(done, except Marketplace vendor profile)** |
-| 1 – Language base | Tinymist lifecycle (locate / download / start / restart), completion, diagnostics, hover, go-to-definition, formatting, semantic tokens |
+| 1 – Language base | Tinymist lifecycle (locate / download / start / restart), completion, diagnostics, hover, go-to-definition, formatting, semantic tokens **(done; Tinymist update checks still open)** |
 | 2 – Preview | Split editor (source / split / preview) based on JCEF |
 | 3 – Main file & scroll sync | Per-project main file setting, context action, bidirectional scroll and cursor sync |
 | 4 – Export | Dialog for PDF, PNG, SVG: page range, PPI, PDF standard, target path |

@@ -31,5 +31,13 @@
                                        implementationClass="net.exinho.typstwriter.lang.TypstSyntaxHighlighterFactory"/>
         <lang.commenter language="Typst"
                         implementationClass="net.exinho.typstwriter.lang.TypstCommenter"/>
+
+        <platform.lsp.serverSupportProvider
+                implementation="net.exinho.typstwriter.lsp.TypstLspServerSupportProvider"/>
+        <applicationConfigurable parentId="tools"
+                                 id="net.exinho.typstwriter.settings"
+                                 displayName="Typstwriter"
+                                 instance="net.exinho.typstwriter.settings.TypstSettingsConfigurable"/>
+        <notificationGroup id="Typstwriter" displayType="BALLOON"/>
     </extensions>
 </idea-plugin>

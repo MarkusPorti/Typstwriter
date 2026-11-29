@@ -1,0 +1,29 @@
+package net.exinho.typstwriter.settings
+
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.PersistentStateComponent
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.State
+import com.intellij.openapi.components.Storage
+
+/** Application-wide Typstwriter settings. */
+@Service(Service.Level.APP)
+@State(name = "TypstwriterSettings", storages = [Storage("typstwriter.xml")])
+class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
+    class SettingsState {
+        /** Path to a user-provided Tinymist executable. Empty means "use the managed or PATH installation". */
+        var customTinymistPath: String = ""
+    }
+
+    private var state = SettingsState()
+
+    override fun getState(): SettingsState = state
+
+    override fun loadState(state: SettingsState) {
+        this.state = state
+    }
+
+    companion object {
+        fun getInstance(): TypstSettings = ApplicationManager.getApplication().getService(TypstSettings::class.java)
+    }
+}
