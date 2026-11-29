@@ -42,3 +42,12 @@ class TypstLspServerDescriptor(project: Project, private val executable: Path) :
     override fun createCommandLine(): GeneralCommandLine =
         GeneralCommandLine(executable.toString(), "lsp").withCharset(StandardCharsets.UTF_8)
 }
+
+/** Helpers to reach the running Typst language server of a project. */
+object TypstLsp {
+    /** The language server of [project] if it is up and running, otherwise `null`. */
+    fun runningServer(project: Project): LspServer? =
+        com.intellij.platform.lsp.api.LspServerManager.getInstance(project)
+            .getServersForProvider(TypstLspServerSupportProvider::class.java)
+            .firstOrNull { it.state == com.intellij.platform.lsp.api.LspServerState.Running }
+}
