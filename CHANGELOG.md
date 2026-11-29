@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Opening or focusing another file brings the preview to the caret position in that file.
+
 ### Fixed
 - Scroll synchronization: Tinymist only resolves positions inside rendered text, so scroll and caret positions are now nudged into the text (previously the editor position was never found).
 - Switching between files of the same document no longer restarts the preview: one preview (and one browser) is shared per document and kept alive briefly after the last editor closes.

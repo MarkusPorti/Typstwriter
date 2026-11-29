@@ -64,12 +64,15 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         refresh()
     }
 
-    /** Scrolls the preview to a source position, if it is running. */
-    fun scrollTo(path: String, position: SourcePosition) {
+    /**
+     * Scrolls the preview to a source position, if it is running. Repeating the previous request is
+     * skipped unless [force] is set, which is needed when the preview may have moved elsewhere in between.
+     */
+    fun scrollTo(path: String, position: SourcePosition, force: Boolean = false) {
         val server = previewServer ?: return
         if (state !is State.Running) return
         val request = path to position
-        if (request == lastScroll) return
+        if (!force && request == lastScroll) return
         lastScroll = request
         val id = taskId
         ApplicationManager.getApplication().executeOnPooledThread {

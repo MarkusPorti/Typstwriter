@@ -16,6 +16,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.components.JBLabel
+import com.intellij.util.Alarm
 import com.intellij.util.SingleAlarm
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
@@ -26,6 +27,9 @@ import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.GridBagLayout
 import java.awt.Point
+import java.awt.event.FocusAdapter
+import java.awt.event.FocusEvent
+import java.awt.event.FocusListener
 import java.awt.event.HierarchyEvent
 import java.beans.PropertyChangeListener
 import javax.swing.JButton
@@ -56,6 +60,12 @@ class TypstPreviewEditor(
     private var sessionListener: Disposable? = null
 
     private var pendingScroll: SourcePosition? = null
+    private var sourceEditor: Editor? = null
+    private var sourceFocusListener: FocusListener? = null
+    private var initialSyncPending = false
+    // True once this editor has seen the session not running, i.e. the page may still be starting up.
+    private var sawStartup = false
+    private val syncAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     private val scrollAlarm = SingleAlarm(::sendPendingScroll, SCROLL_DEBOUNCE_MS, this)
 
     init {
@@ -89,6 +99,7 @@ class TypstPreviewEditor(
     /** Called every time the editor becomes visible; the browser may have been used by another editor meanwhile. */
     private fun onShown() {
         if (disposed) return
+        initialSyncPending = true
         if (!subscribedToMainFile) {
             subscribedToMainFile = true
             project.messageBus.connect(this).subscribe(TypstMainFileListener.TOPIC, TypstMainFileListener {
@@ -129,7 +140,9 @@ class TypstPreviewEditor(
     private fun render() {
         val current = session ?: return
         if (disposed || !root.isShowing) return
-        when (val state = current.state) {
+        val state = current.state
+        if (state !is TypstPreviewSession.State.Running) sawStartup = true
+        when (state) {
             TypstPreviewSession.State.WaitingForServer -> showMessage("Waiting for the Typst language server…")
             TypstPreviewSession.State.Starting -> showMessage("Starting preview…")
             TypstPreviewSession.State.MissingTinymist ->
@@ -138,8 +151,33 @@ class TypstPreviewEditor(
                 }
             is TypstPreviewSession.State.Failed ->
                 showMessage("Could not start the preview: ${state.message}", "Retry") { current.retry() }
-            is TypstPreviewSession.State.Running -> showBrowser(current, state.endpoint)
+            is TypstPreviewSession.State.Running -> {
+                showBrowser(current, state.endpoint)
+                if (initialSyncPending) {
+                    initialSyncPending = false
+                    // A page that was just started needs a moment to connect before it can scroll.
+                    scheduleSync(if (sawStartup) FRESH_START_SYNC_DELAY_MS else SYNC_DELAY_MS)
+                }
+                sawStartup = false
+            }
         }
+    }
+
+    /** Jumps the preview to where the caret of the source editor is, e.g. after switching to this file. */
+    private fun scheduleSync(delayMs: Int) {
+        syncAlarm.cancelAllRequests()
+        syncAlarm.addRequest({ syncToCaret() }, delayMs)
+    }
+
+    private fun syncToCaret() {
+        val editor = sourceEditor ?: return
+        if (disposed || !root.isShowing || editor.isDisposed) return
+        if (!TypstSettings.getInstance().state.scrollSyncMode.followsCursor) return
+        val offset = editor.caretModel.offset
+        val document = editor.document
+        val line = document.getLineNumber(offset)
+        val position = ScrollTargets.forCaret(DocumentLines(document), line, offset - document.getLineStartOffset(line)) ?: return
+        session?.scrollTo(file.path, position, force = true)
     }
 
     private fun showBrowser(current: TypstPreviewSession, endpoint: PreviewEndpoint) {
@@ -179,7 +217,16 @@ class TypstPreviewEditor(
 
     /** Mirrors the caret and scroll position of [editor] in the preview, depending on the settings. */
     fun bindSourceEditor(editor: Editor) {
+        sourceEditor = editor
         val lines = DocumentLines(editor.document)
+        // Focusing the source editor (e.g. between split windows) also brings the preview to its position.
+        val focusListener = object : FocusAdapter() {
+            override fun focusGained(event: FocusEvent) {
+                if (session != null) scheduleSync(SYNC_DELAY_MS)
+            }
+        }
+        sourceFocusListener = focusListener
+        editor.contentComponent.addFocusListener(focusListener)
         editor.caretModel.addCaretListener(object : CaretListener {
             override fun caretPositionChanged(event: CaretEvent) {
                 if (!TypstSettings.getInstance().state.scrollSyncMode.followsCursor) return
@@ -230,6 +277,9 @@ class TypstPreviewEditor(
 
     override fun dispose() {
         disposed = true
+        sourceFocusListener?.let { sourceEditor?.contentComponent?.removeFocusListener(it) }
+        sourceFocusListener = null
+        sourceEditor = null
         detachSession()
     }
 
@@ -242,6 +292,8 @@ class TypstPreviewEditor(
 
     private companion object {
         const val SCROLL_DEBOUNCE_MS = 120
+        const val SYNC_DELAY_MS = 200
+        const val FRESH_START_SYNC_DELAY_MS = 1500
         const val MESSAGE_CARD = "message"
         const val BROWSER_CARD = "browser"
     }
