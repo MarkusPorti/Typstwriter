@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Switching between files of the same document no longer restarts the preview: one preview (and one browser) is shared per document and kept alive briefly after the last editor closes.
 - Plugin Verifier failures on newer IDEs: no more use of internal LSP API, and no dependency on a Kotlin default-argument bridge that newer platforms lack.
 - Removed usages of deprecated platform APIs where a replacement exists.
+- Opening or closing tabs no longer logs "Already disposed" from the embedded browser: the preview is attached only after Swing finished adding the editor to the window.
 - Tinymist's custom notifications no longer flood the IDE log with warnings.
 
 ### Changed

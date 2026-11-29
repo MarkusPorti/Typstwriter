@@ -3,6 +3,7 @@ package net.exinho.typstwriter.preview
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.event.CaretEvent
@@ -62,7 +63,15 @@ class TypstPreviewEditor(
         root.add(browserHost, BROWSER_CARD)
         showMessage("Preview not started yet.")
         root.addHierarchyListener { event ->
-            if (event.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L && root.isShowing) onShown()
+            if (event.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L && root.isShowing) {
+                // Swing delivers this event from inside addNotify(), before the children (such as the
+                // shared browser component) have been notified. Laying them out right now fails
+                // ("Already disposed" in JBCefOsrComponent), so wait until addNotify() has finished.
+                ApplicationManager.getApplication().invokeLater(
+                    { if (!disposed && root.isShowing) onShown() },
+                    ModalityState.stateForComponent(root),
+                )
+            }
         }
     }
 
