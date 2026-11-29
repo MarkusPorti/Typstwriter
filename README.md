@@ -4,15 +4,15 @@ An unofficial, open-source [Typst](https://typst.app) plugin for IntelliJ-based 
 (IntelliJ IDEA, PyCharm, and friends), built on top of the
 [Tinymist](https://github.com/Myriad-Dreamin/tinymist) language server.
 
-> **Status:** early development. Highlighting, the Tinymist language server integration and the split-editor preview exist; main file, scroll sync and export are still to come.
+> **Status:** early development. Highlighting, the Tinymist language server integration and the split-editor preview exist; only the export is still to come.
 
 ## Planned features
 
 - [x] `.typ` file type and baseline syntax highlighting
 - [x] Code completion, diagnostics, hover, navigation, formatting and semantic highlighting via Tinymist (LSP)
 - [x] Preview: source only, split, or rendered only (like the Markdown plugin)
-- [ ] Configurable main file per project
-- [ ] Synchronized scrolling between source and preview
+- [x] Configurable main file per project (context menu *Set as Typst Main File*, stored in `.idea/typstwriter.xml`)
+- [x] Scroll synchronization from the editor to the preview (cursor and scrolling, configurable); clicking in the preview jumps to the source
 - [ ] PDF export dialog (page range, resolution, PDF standard, ...)
 
 See [ROADMAP.md](ROADMAP.md) for details.

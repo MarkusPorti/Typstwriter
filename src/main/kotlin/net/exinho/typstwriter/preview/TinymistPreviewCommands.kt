@@ -17,10 +17,17 @@ data class PreviewEndpoint(val port: Int) {
 object TinymistPreviewCommands {
     private const val START = "tinymist.doStartPreview"
     private const val KILL = "tinymist.doKillPreview"
+    private const val SCROLL = "tinymist.scrollPreview"
 
     /** Command-line arguments for `tinymist.doStartPreview`; the OS picks a free port. */
     fun startArguments(taskId: String, inputPath: String): List<String> =
         listOf("--task-id", taskId, "--data-plane-host", "127.0.0.1:0", "--no-open", inputPath)
+
+    /** Arguments for `tinymist.scrollPreview`: scroll the preview to a (0-based) source position. */
+    fun scrollArguments(taskId: String, filePath: String, line: Int, character: Int): List<Any> = listOf(
+        taskId,
+        mapOf("event" to "panelScrollTo", "filepath" to filePath, "line" to line, "character" to character),
+    )
 
     /**
      * Reads the port of the static preview server from the command result.
@@ -51,6 +58,13 @@ object TinymistPreviewCommands {
         server.sendNotification {
             // A request is required by the protocol; the result is irrelevant, so it is not awaited.
             it.workspaceService.executeCommand(ExecuteCommandParams(KILL, listOf(taskId)))
+        }
+    }
+
+    /** Scrolls the preview to the given source position. Fire and forget; safe to call from any thread. */
+    fun scroll(server: LspServer, taskId: String, filePath: String, line: Int, character: Int) {
+        server.sendNotification {
+            it.workspaceService.executeCommand(ExecuteCommandParams(SCROLL, scrollArguments(taskId, filePath, line, character)))
         }
     }
 }

@@ -11,4 +11,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tinymist language server integration through the platform LSP API (completion, diagnostics, hover, navigation, formatting, semantic tokens).
 - Automatic, checksum-verified download of a pinned Tinymist release; custom executable path and `PATH` lookup.
 - Split editor with live preview (editor only / split / preview only), rendered by Tinymist's preview server in an embedded browser. Clicking in the preview jumps to the source.
+- Per-project main file: *Set as Typst Main File* in the project view, editor and tab context menus, stored in `.idea/typstwriter.xml`. The preview renders the main file and restarts when it changes.
+- Scroll synchronization from the editor to the preview (off / follow cursor / follow cursor and scrolling).
 - Settings page under *Settings | Tools | Typstwriter*.

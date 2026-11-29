@@ -14,7 +14,14 @@ Architecture decisions:
 | 0 – Setup | Repo, Gradle build, CI, license, vendor profile **(done, except Marketplace vendor profile)** |
 | 1 – Language base | Tinymist lifecycle (locate / download / start / restart), completion, diagnostics, hover, go-to-definition, formatting, semantic tokens **(done; Tinymist update checks still open)** |
 | 2 – Preview | Split editor (source / split / preview) based on JCEF **(done)** |
-| 3 – Main file & scroll sync | Per-project main file setting, context action, bidirectional scroll and cursor sync |
+| 3 – Main file & scroll sync | Per-project main file setting, context action, editor-to-preview scroll and cursor sync, click-to-source **(done; see open points below)** |
 | 4 – Export | Dialog for PDF, PNG, SVG: page range, PPI, PDF standard, target path |
 | 5 – Release 1.0 | Marketplace listing, docs, screenshots, tests across IDE versions |
 | 6 – Later | Structure view, live templates, package management, snippets, spellcheck |
+
+## Open points
+
+- Scroll sync: the editor drives the preview; the preview does not drive the editor while scrolling (only clicks jump to the source).
+- Preview does not follow the IDE's dark theme yet.
+- Tinymist update checks.
+- Migration to the renamed LSP API (2026.1.4+).

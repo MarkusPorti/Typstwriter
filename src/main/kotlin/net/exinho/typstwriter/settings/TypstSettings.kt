@@ -13,6 +13,9 @@ class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
     class SettingsState {
         /** Path to a user-provided Tinymist executable. Empty means "use the managed or PATH installation". */
         var customTinymistPath: String = ""
+
+        /** How the editor position is mirrored in the preview. */
+        var scrollSyncMode: ScrollSyncMode = ScrollSyncMode.SCROLL_AND_CURSOR
     }
 
     private var state = SettingsState()

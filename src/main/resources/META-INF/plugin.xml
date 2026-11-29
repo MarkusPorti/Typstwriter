@@ -41,4 +41,15 @@
                                  instance="net.exinho.typstwriter.settings.TypstSettingsConfigurable"/>
         <notificationGroup id="Typstwriter" displayType="BALLOON"/>
     </extensions>
+
+    <actions>
+        <action id="Typstwriter.ToggleMainFile"
+                class="net.exinho.typstwriter.project.ToggleMainFileAction"
+                text="Set as Typst Main File"
+                description="Use this file as the document that is rendered in the Typst preview">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

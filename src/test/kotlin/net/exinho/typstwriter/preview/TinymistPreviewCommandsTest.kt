@@ -55,4 +55,16 @@ class TinymistPreviewCommandsTest {
             }
         }
     }
+
+    @Test
+    fun `scroll arguments follow the tinymist protocol`() {
+        val args = TinymistPreviewCommands.scrollArguments("task-1", "/tmp/a.typ", 12, 3)
+        assertEquals(
+            listOf<Any>(
+                "task-1",
+                mapOf("event" to "panelScrollTo", "filepath" to "/tmp/a.typ", "line" to 12, "character" to 3),
+            ),
+            args,
+        )
+    }
 }
