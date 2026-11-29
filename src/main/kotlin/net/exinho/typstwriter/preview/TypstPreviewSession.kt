@@ -65,18 +65,24 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     }
 
     /**
-     * Scrolls the preview to a source position, if it is running. Repeating the previous request is
-     * skipped unless [force] is set, which is needed when the preview may have moved elsewhere in between.
+     * Scrolls the preview to the first of [candidates] that exists in the rendered document (see
+     * [ScrollTargets]), if the preview is running. Repeating the previous request is skipped unless
+     * [force] is set, which is needed when the preview may have moved elsewhere in between.
      */
-    fun scrollTo(path: String, position: SourcePosition, force: Boolean = false) {
+    fun scrollTo(path: String, candidates: List<SourcePosition>, force: Boolean = false) {
+        val preferred = candidates.firstOrNull() ?: return
         val server = previewServer ?: return
         if (state !is State.Running) return
-        val request = path to position
+        val request = path to preferred
         if (!force && request == lastScroll) return
         lastScroll = request
         val id = taskId
         ApplicationManager.getApplication().executeOnPooledThread {
-            TinymistPreviewCommands.scroll(server, id, path, position.line, position.character)
+            // Positions that do not exist in the document are ignored by Tinymist, so sending the
+            // least preferred first leaves the preview at the most preferred one that does exist.
+            for (position in candidates.asReversed()) {
+                TinymistPreviewCommands.scroll(server, id, path, position.line, position.character)
+            }
         }
     }
 

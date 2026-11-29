@@ -59,7 +59,7 @@ class TypstPreviewEditor(
     private var session: TypstPreviewSession? = null
     private var sessionListener: Disposable? = null
 
-    private var pendingScroll: SourcePosition? = null
+    private var pendingScroll: List<SourcePosition> = emptyList()
     private var sourceEditor: Editor? = null
     private var sourceFocusListener: FocusListener? = null
     private var initialSyncPending = false
@@ -176,8 +176,8 @@ class TypstPreviewEditor(
         val offset = editor.caretModel.offset
         val document = editor.document
         val line = document.getLineNumber(offset)
-        val position = ScrollTargets.forCaret(DocumentLines(document), line, offset - document.getLineStartOffset(line)) ?: return
-        session?.scrollTo(file.path, position, force = true)
+        val candidates = ScrollTargets.forCaret(DocumentLines(document), line, offset - document.getLineStartOffset(line))
+        session?.scrollTo(file.path, candidates, force = true)
     }
 
     private fun showBrowser(current: TypstPreviewSession, endpoint: PreviewEndpoint) {
@@ -245,16 +245,15 @@ class TypstPreviewEditor(
         }, this)
     }
 
-    private fun requestScroll(position: SourcePosition?) {
-        if (position == null || disposed || session == null) return
-        pendingScroll = position
+    private fun requestScroll(candidates: List<SourcePosition>) {
+        if (candidates.isEmpty() || disposed || session == null) return
+        pendingScroll = candidates
         scrollAlarm.cancelAndRequest()
     }
 
     private fun sendPendingScroll() {
-        val position = pendingScroll ?: return
         if (disposed || !root.isShowing) return
-        session?.scrollTo(file.path, position)
+        session?.scrollTo(file.path, pendingScroll)
     }
 
     override fun getComponent(): JComponent = root
