@@ -24,4 +24,4 @@ Architecture decisions:
 - Scroll sync: the editor drives the preview; the preview does not drive the editor while scrolling (only clicks jump to the source).
 - Preview does not follow the IDE's dark theme yet.
 - Tinymist update checks.
-- Migration to the renamed LSP API (2026.1.4+).
+- Renamed LSP API (2026.1.4+: `LspServerSupportProvider` → `LspIntegrationProvider`, `LspServer` → `LspClient`, `LspServerManager` → `LspClientManager`, `ProjectWideLspServerDescriptor` → `ProjectWideLspClientDescriptor`, `LspServerWidgetItem` → `LspClientWidgetItem`). Postponed on purpose: the new names do not exist in 2025.2, the old ones are only deprecated (not scheduled for removal as of 2026.2.3). Migrate when dropping 2025.x or when JetBrains schedules them for removal. The parts that were scheduled for removal are already migrated.

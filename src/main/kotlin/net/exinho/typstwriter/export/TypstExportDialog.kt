@@ -9,11 +9,11 @@ import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.JBIntSpinner
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBRadioButton
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.ui.dsl.builder.MutableProperty
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.layout.selected
@@ -31,7 +31,7 @@ class TypstExportDialog(private val project: Project, private val documents: Lis
     private val settings = TypstExportSettings.getInstance(project).state
 
     private val documentBox = ComboBox(documents.toTypedArray()).apply {
-        renderer = SimpleListCellRenderer.create("") { displayPath(it) }
+        renderer = textListCellRenderer<Path> { displayPath(it) }
     }
     /** Filled while the panel is built (radio buttons must be created inside a `buttonsGroup`). */
     private val formatButtons = linkedMapOf<ExportFormat, JBRadioButton>()

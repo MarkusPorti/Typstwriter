@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tinymist's custom notifications no longer flood the IDE log with warnings.
 
 ### Changed
+- Tinymist's semantic tokens are no longer requested at all (they were already ignored), which saves work after every change. Uses the LSP customization API instead of the per-feature descriptor property that is scheduled for removal.
+- Replaced further APIs scheduled for removal in IDE 2026.2 (toolbar text of the export actions, document list in the export dialog). The Plugin Verifier now reports no scheduled-for-removal usages on 2026.2.3.
 - Faster preview for long documents: Tinymist renders only the visible part (*Render only the visible part of the document* in the settings, on by default). In a 63-page document this cut the first rendering from about 2 s to 0.25 s, the DOM from 190,000 to 1,600 elements and the browser's blocking work per jump from 330 ms (up to 3 s) to under 175 ms.
 - The embedded preview browser renders at 60 instead of 30 frames per second.
 - The preview follows the editor while it is scrolling, not only once it stops: scroll sync is throttled (at most every 20 ms, also during continuous touchpad scrolling) instead of debounced, and the preview glides smoothly towards the latest position instead of restarting its scroll animation with every jump. Scrolling the preview by hand stops the animation.

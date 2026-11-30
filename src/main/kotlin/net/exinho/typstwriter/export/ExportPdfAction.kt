@@ -4,6 +4,7 @@ import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.project.DumbAware
 import net.exinho.typstwriter.settings.TypstSettings
 
@@ -14,9 +15,8 @@ import net.exinho.typstwriter.settings.TypstSettings
 class ExportPdfAction : AnAction(AllIcons.Actions.Download), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
-    override fun displayTextInToolbar(): Boolean = true
-
     override fun update(e: AnActionEvent) {
+        e.presentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
         val project = e.project
         val document = project?.let { ExportTargets.documents(it, e).firstOrNull() }
         e.presentation.isEnabledAndVisible = document != null

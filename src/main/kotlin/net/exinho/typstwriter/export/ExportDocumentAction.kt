@@ -4,6 +4,7 @@ import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.DumbAware
@@ -16,9 +17,8 @@ import net.exinho.typstwriter.project.TypstProjectSettings
 class ExportDocumentAction : AnAction(AllIcons.ToolbarDecorator.Export), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
-    override fun displayTextInToolbar(): Boolean = true
-
     override fun update(e: AnActionEvent) {
+        e.presentation.putClientProperty(ActionUtil.SHOW_TEXT_IN_TOOLBAR, true)
         val project = e.project
         // In context menus only offer the export on Typst files, not on every file of the project.
         val contextFile = e.getData(CommonDataKeys.VIRTUAL_FILE)
