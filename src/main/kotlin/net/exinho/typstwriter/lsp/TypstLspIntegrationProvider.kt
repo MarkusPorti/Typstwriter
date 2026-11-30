@@ -19,6 +19,7 @@ import net.exinho.typstwriter.icons.TypstIcons
 import net.exinho.typstwriter.settings.TypstSettingsConfigurable
 import net.exinho.typstwriter.tinymist.TinymistLocator
 import net.exinho.typstwriter.tinymist.TinymistSetup
+import net.exinho.typstwriter.tinymist.TinymistUpdateChecker
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
@@ -33,6 +34,7 @@ class TypstLspIntegrationProvider : LspIntegrationProvider {
             return
         }
         clientStarter.ensureClientStarted(TypstLspClientDescriptor(project, location.executable))
+        TinymistUpdateChecker.checkIfDue(project)
     }
 
     override fun createWidgetItem(lspClient: LspClient, currentFile: VirtualFile?): LspClientWidgetItem =

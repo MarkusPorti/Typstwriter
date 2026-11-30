@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Tinymist update check: once a day the plugin looks for a newer Tinymist release on GitHub. Typstwriter's own copy is updated with one click. For a Tinymist installed on the system (custom path or `PATH`) it shows the installed version and how to update it, derived from where it is installed (Cargo, Homebrew, Scoop, WinGet, Nix, Mason, VS Code extension, system package manager), with *Copy command*; Tinymist from the `PATH` can also be replaced by Typstwriter's copy. Release notes and *Ignore this version* are offered as well. *Settings | Tools | Typstwriter* has a switch for it and *Check Now*; downloading the tested version there goes back from a newer one.
 - Dark preview: with a dark IDE theme the preview inverts the colors of the pages (images keep their colors) and uses the editor background around them. The preview's scrollbars look like the IDE's. *Settings | Tools | Typstwriter | Preview | Theme* can also force light or dark. Switching the theme restarts the preview.
 - Export to PDF, PNG and SVG (*Export Typst Document…* in the Tools menu and the editor, tab and project view context menus): page selection, resolution for PNG, PDF standard (PDF 1.4–2.0, PDF/A, PDF/UA; preselected from a default in the settings, PDF 2.0 unless changed), output path with page number templates for PNG/SVG, optionally opening the result. Runs `tinymist compile` in the background; errors and warnings are shown in a notification. The last choices are remembered per project.
 - *PDF* and *Export…* in the editor's toolbar (the floating toolbar in the top right corner with the new UI, next to the layout switches): *PDF* exports the previewed document (the main file if set) straight to a PDF next to it (all pages, the default PDF standard from *Settings | Tools | Typstwriter*, PDF 2.0 unless changed); *Export…* opens the export dialog. *Export Typst Document to PDF* is also in the Tools menu.
@@ -14,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Opening or focusing another file brings the preview to the caret position in that file. Several candidate positions are sent (nearest last), so files that start with code or markup still scroll to the first text that is rendered.
 
 ### Fixed
+- After a plugin update that ships a newer tested Tinymist version, the already downloaded Tinymist is still used (it was reported as missing before).
 - Looking up `tinymist` on the `PATH` no longer uses a platform API that is scheduled for removal in IDE 2026.3.
 - The area around the pages in the preview used a fixed gray; it now matches the editor background.
 - Scroll synchronization: Tinymist only resolves positions inside rendered text, so scroll and caret positions are now nudged into the text (previously the editor position was never found).

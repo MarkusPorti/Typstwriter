@@ -15,6 +15,15 @@ class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
         /** Path to a user-provided Tinymist executable. Empty means "use the managed or PATH installation". */
         var customTinymistPath: String = ""
 
+        /** Look for newer Tinymist releases than the one in use. */
+        var checkTinymistUpdates: Boolean = true
+
+        /** Time of the last automatic update check (epoch millis, 0 = never). */
+        var lastTinymistUpdateCheck: Long = 0
+
+        /** A Tinymist version the user does not want to be told about again. */
+        var ignoredTinymistVersion: String = ""
+
         /** How the editor position is mirrored in the preview. */
         var scrollSyncMode: ScrollSyncMode = ScrollSyncMode.SCROLL_AND_CURSOR
 

@@ -14,13 +14,15 @@ data class TinymistAsset(val target: String, val isZip: Boolean) {
 }
 
 object TinymistPlatform {
-    /** The Tinymist version the plugin downloads and is tested against. */
+    /** The Tinymist version the plugin downloads by default and is tested against. */
     const val VERSION = "0.15.12"
+
+    val TESTED_VERSION: TinymistVersion = TinymistVersion.parse(VERSION)!!
 
     private const val RELEASE_BASE_URL = "https://github.com/Myriad-Dreamin/tinymist/releases/download"
 
-    fun downloadUrl(asset: TinymistAsset, suffix: String = ""): String =
-        "$RELEASE_BASE_URL/v$VERSION/${asset.archiveName}$suffix"
+    fun downloadUrl(asset: TinymistAsset, version: TinymistVersion, suffix: String = ""): String =
+        "$RELEASE_BASE_URL/v$version/${asset.archiveName}$suffix"
 
     /** Resolves the asset for the given `os.name` / `os.arch` system property values, or `null` if unsupported. */
     fun assetFor(osName: String, osArch: String): TinymistAsset? {

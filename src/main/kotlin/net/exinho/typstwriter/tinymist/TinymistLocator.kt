@@ -15,7 +15,8 @@ enum class TinymistSource(val description: String) {
     PATH("found on PATH"),
 }
 
-data class TinymistLocation(val executable: Path, val source: TinymistSource)
+/** [version] is known for the copy managed by the plugin only. */
+data class TinymistLocation(val executable: Path, val source: TinymistSource, val version: TinymistVersion? = null)
 
 object TinymistLocator {
     /**
@@ -28,7 +29,7 @@ object TinymistLocator {
             val path = runCatching { Paths.get(custom) }.getOrNull()
             return if (path != null && Files.isRegularFile(path)) TinymistLocation(path, TinymistSource.CUSTOM) else null
         }
-        service<TinymistInstaller>().managedExecutable()?.let { return TinymistLocation(it, TinymistSource.MANAGED) }
+        service<TinymistInstaller>().managed()?.let { return TinymistLocation(it.executable, TinymistSource.MANAGED, it.version) }
         // EnvironmentUtil has the PATH of the login shell, also when the IDE was started from a desktop launcher.
         ExecutableSearch.findFirst(
             name = "tinymist",

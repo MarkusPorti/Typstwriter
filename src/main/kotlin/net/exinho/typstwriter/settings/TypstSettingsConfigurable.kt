@@ -3,6 +3,7 @@ package net.exinho.typstwriter.settings
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.BoundSearchableConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import javax.swing.JEditorPane
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
@@ -29,13 +30,20 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
                         .align(AlignX.FILL)
                         .comment("Leave empty to use the copy downloaded by Typstwriter, or <code>tinymist</code> from the PATH.")
                 }
+                lateinit var currentlyUsed: JEditorPane
+                val status = TinymistStatusPanel(onInstalled = { currentlyUsed.text = currentlyUsedText() })
                 row {
-                    button("Download Tinymist ${TinymistPlatform.VERSION}") { TinymistSetup.downloadAndRestart(null) }
-                    val location = TinymistLocator.locate()
-                    comment(
-                        if (location != null) "Currently used: ${location.executable} (${location.source.description})"
-                        else "No usable Tinymist executable found.",
-                    )
+                    button("Download Tinymist ${TinymistPlatform.VERSION}") { status.install(TinymistPlatform.TESTED_VERSION) }
+                    currentlyUsed = comment(currentlyUsedText()).component
+                }.rowComment("${TinymistPlatform.VERSION} is the version Typstwriter is tested with; downloading it also goes back from a newer one.")
+                row {
+                    checkBox("Check for Tinymist updates")
+                        .bindSelected(state::checkTinymistUpdates)
+                        .comment("Once a day. Typstwriter's own copy is updated with one click; for a Tinymist installed on your system you get a hint how to update it.")
+                }
+                row {
+                    button("Check Now") { status.check() }
+                    cell(status)
                 }
             }
             group("Preview") {
@@ -60,6 +68,12 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
                 }
             }
         }
+    }
+
+    private fun currentlyUsedText(): String {
+        val location = TinymistLocator.locate() ?: return "No usable Tinymist executable found."
+        val version = location.version?.let { " $it" } ?: ""
+        return "Currently used:$version ${location.executable} (${location.source.description})"
     }
 
     override fun apply() {

@@ -33,7 +33,7 @@ class TinymistPlatformTest {
         val asset = TinymistPlatform.assetFor("Linux", "amd64")!!
         assertEquals(
             "https://github.com/Myriad-Dreamin/tinymist/releases/download/v${TinymistPlatform.VERSION}/tinymist-x86_64-unknown-linux-gnu.tar.gz.sha256",
-            TinymistPlatform.downloadUrl(asset, ".sha256"),
+            TinymistPlatform.downloadUrl(asset, TinymistPlatform.TESTED_VERSION, ".sha256"),
         )
     }
 

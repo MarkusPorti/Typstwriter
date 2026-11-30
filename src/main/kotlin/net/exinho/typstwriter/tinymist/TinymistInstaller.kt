@@ -11,45 +11,63 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 
-/** Downloads, verifies and unpacks the pinned Tinymist release into the IDE system directory. */
+/** A Tinymist copy downloaded by the plugin. */
+data class ManagedTinymist(val version: TinymistVersion, val executable: Path)
+
+/**
+ * Downloads, verifies and unpacks Tinymist releases into the IDE system directory, one folder per
+ * version. The newest installed version is used; installing a version removes the others, so
+ * installing the tested version again also works as a downgrade.
+ */
 @Service(Service.Level.APP)
 class TinymistInstaller {
-    private val installDir: Path
-        get() = PathManager.getSystemDir().resolve("typstwriter").resolve("tinymist").resolve(TinymistPlatform.VERSION)
+    private val baseDir: Path
+        get() = PathManager.getSystemDir().resolve("typstwriter").resolve("tinymist")
 
-    /** The executable of the already installed managed copy, if any. */
-    fun managedExecutable(): Path? {
+    /** The newest installed managed copy, if any. */
+    fun managed(): ManagedTinymist? {
         val asset = TinymistPlatform.currentAsset() ?: return null
-        return installDir.resolve(asset.executableName).takeIf { Files.isRegularFile(it) }
+        val dirs = runCatching { baseDir.listDirectoryEntries().filter { it.isDirectory() } }.getOrDefault(emptyList())
+        return dirs.mapNotNull { dir ->
+            val version = TinymistVersion.parse(dir.name) ?: return@mapNotNull null
+            val executable = dir.resolve(asset.executableName)
+            if (Files.isRegularFile(executable)) ManagedTinymist(version, executable) else null
+        }.maxByOrNull { it.version }
     }
+
+    /** The executable of the newest installed managed copy, if any. */
+    fun managedExecutable(): Path? = managed()?.executable
 
     /** Blocking; call from a background thread. Returns the installed executable. */
     @Throws(IOException::class)
-    fun install(indicator: ProgressIndicator): Path {
+    fun install(indicator: ProgressIndicator, version: TinymistVersion = TinymistPlatform.TESTED_VERSION): Path {
         val asset = TinymistPlatform.currentAsset()
             ?: throw IOException("No Tinymist build is available for ${System.getProperty("os.name")} / ${System.getProperty("os.arch")}.")
         indicator.isIndeterminate = false
-        indicator.text = "Downloading Tinymist ${TinymistPlatform.VERSION}"
+        indicator.text = "Downloading Tinymist $version"
 
-        val parent = installDir.parent
-        Files.createDirectories(parent)
-        val workDir = Files.createTempDirectory(parent, "download-")
+        val installDir = baseDir.resolve(version.toString())
+        Files.createDirectories(baseDir)
+        val workDir = Files.createTempDirectory(baseDir, "download-")
         try {
-            val expectedHash = HttpRequests.request(TinymistPlatform.downloadUrl(asset, ".sha256"))
+            val expectedHash = HttpRequests.request(TinymistPlatform.downloadUrl(asset, version, ".sha256"))
                 .readString(indicator)
                 .let { TinymistPlatform.parseSha256(it) ?: throw IOException("Unexpected checksum file format.") }
 
             val archive = workDir.resolve(asset.archiveName)
-            HttpRequests.request(TinymistPlatform.downloadUrl(asset)).saveToFile(archive, indicator)
+            HttpRequests.request(TinymistPlatform.downloadUrl(asset, version)).saveToFile(archive, indicator)
 
-            indicator.text = "Verifying Tinymist ${TinymistPlatform.VERSION}"
+            indicator.text = "Verifying Tinymist $version"
             val actualHash = sha256(archive)
             if (actualHash != expectedHash) {
                 throw IOException("Checksum mismatch for ${asset.archiveName}: expected $expectedHash but was $actualHash.")
             }
 
-            indicator.text = "Unpacking Tinymist ${TinymistPlatform.VERSION}"
+            indicator.text = "Unpacking Tinymist $version"
             val unpacked = workDir.resolve("unpacked")
             val decompressor = if (asset.isZip) Decompressor.Zip(archive) else Decompressor.Tar(archive)
             decompressor.removePrefixPath(asset.archiveRoot).extract(unpacked)
@@ -59,9 +77,21 @@ class TinymistInstaller {
 
             NioFiles.deleteRecursively(installDir)
             Files.move(unpacked, installDir, StandardCopyOption.ATOMIC_MOVE)
+            removeOtherVersions(keep = installDir)
             return installDir.resolve(asset.executableName)
         } finally {
             NioFiles.deleteRecursively(workDir)
+        }
+    }
+
+    /** Old copies are not needed anymore; a running server of an old copy keeps its files on Unix, and on
+     *  Windows a locked folder is simply left behind and removed next time. */
+    private fun removeOtherVersions(keep: Path) {
+        val dirs = runCatching { baseDir.listDirectoryEntries() }.getOrDefault(emptyList())
+        for (dir in dirs) {
+            if (dir != keep && dir.isDirectory() && TinymistVersion.parse(dir.name) != null) {
+                runCatching { NioFiles.deleteRecursively(dir) }
+            }
         }
     }
 
