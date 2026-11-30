@@ -5,6 +5,14 @@ import com.intellij.platform.lsp.api.LspServer
 import org.eclipse.lsp4j.ExecuteCommandParams
 import java.io.IOException
 
+/** Start options of a preview task; changing one requires restarting the task. */
+data class PreviewOptions(
+    /** Invert the page colors for a dark theme. */
+    val dark: Boolean,
+    /** Only render the visible part of the document (much less work in the browser for long documents). */
+    val partialRendering: Boolean,
+)
+
 /** Where a started preview task can be reached. */
 data class PreviewEndpoint(val port: Int) {
     val url: String get() = "http://127.0.0.1:$port/"
@@ -24,10 +32,11 @@ object TinymistPreviewCommands {
     const val DARK_INVERT_COLORS = """{"rest":"always","image":"never"}"""
 
     /** Command-line arguments for `tinymist.doStartPreview`; the OS picks a free port. */
-    fun startArguments(taskId: String, inputPath: String, dark: Boolean): List<String> = listOf(
+    fun startArguments(taskId: String, inputPath: String, options: PreviewOptions): List<String> = listOf(
         "--task-id", taskId,
         "--data-plane-host", "127.0.0.1:0",
-        "--invert-colors", if (dark) DARK_INVERT_COLORS else "never",
+        "--invert-colors", if (options.dark) DARK_INVERT_COLORS else "never",
+        "--partial-rendering", options.partialRendering.toString(),
         "--no-open",
         inputPath,
     )
@@ -56,10 +65,10 @@ object TinymistPreviewCommands {
     }
 
     @Throws(IOException::class)
-    fun start(server: LspServer, taskId: String, inputPath: String, dark: Boolean): PreviewEndpoint {
+    fun start(server: LspServer, taskId: String, inputPath: String, options: PreviewOptions): PreviewEndpoint {
         // Always pass the timeout explicitly: the synthetic default-argument bridge does not exist in newer IDEs.
         val result = server.sendRequestSync(REQUEST_TIMEOUT_MS) {
-            it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath, dark))))
+            it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath, options))))
         }
         return parseEndpoint(result)
     }

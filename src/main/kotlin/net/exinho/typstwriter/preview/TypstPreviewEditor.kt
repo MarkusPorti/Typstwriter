@@ -17,7 +17,6 @@ import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.Alarm
-import com.intellij.util.SingleAlarm
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import net.exinho.typstwriter.project.TypstMainFileListener
@@ -66,7 +65,8 @@ class TypstPreviewEditor(
     // True once this editor has seen the session not running, i.e. the page may still be starting up.
     private var sawStartup = false
     private val syncAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
-    private val scrollAlarm = SingleAlarm(::sendPendingScroll, SCROLL_DEBOUNCE_MS, this)
+    private val scrollAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
+    private val scrollThrottle = ScrollThrottle(SCROLL_INTERVAL_MS)
 
     init {
         root.add(createMessagePanel(), MESSAGE_CARD)
@@ -248,7 +248,11 @@ class TypstPreviewEditor(
     private fun requestScroll(candidates: List<SourcePosition>) {
         if (candidates.isEmpty() || disposed || session == null) return
         pendingScroll = candidates
-        scrollAlarm.cancelAndRequest()
+        val delay = scrollThrottle.request() ?: return // a send is already scheduled and takes the latest position
+        scrollAlarm.addRequest({
+            scrollThrottle.sent()
+            sendPendingScroll()
+        }, delay)
     }
 
     private fun sendPendingScroll() {
@@ -290,7 +294,8 @@ class TypstPreviewEditor(
     }
 
     private companion object {
-        const val SCROLL_DEBOUNCE_MS = 120
+        // At most one scroll sync per interval, also while scrolling continues (see ScrollThrottle).
+        const val SCROLL_INTERVAL_MS = 20L
         const val SYNC_DELAY_MS = 200
         const val FRESH_START_SYNC_DELAY_MS = 1500
         const val MESSAGE_CARD = "message"

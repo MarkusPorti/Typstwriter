@@ -13,6 +13,7 @@ import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.ui.JBColor
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
+import com.intellij.ui.jcef.JBCefBrowserBuilder
 import com.intellij.ui.jcef.JBCefScrollbarsHelper
 import net.exinho.typstwriter.lsp.TypstLsp
 import net.exinho.typstwriter.settings.TypstSettings
@@ -55,12 +56,13 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     private var starting = false
     private var disposed = false
     private var lastScroll: Pair<String, SourcePosition>? = null
-    // Whether the running preview task was started dark (a start argument of Tinymist).
-    private var runningDark = false
+    // Options the running preview task was started with (Tinymist only takes them as start arguments).
+    private var runningOptions = PreviewOptions(dark = false, partialRendering = false)
+    private val runningDark: Boolean get() = runningOptions.dark
 
     init {
         val connection = ApplicationManager.getApplication().messageBus.connect(this)
-        connection.subscribe(LafManagerListener.TOPIC, LafManagerListener { applyTheme() })
+        connection.subscribe(LafManagerListener.TOPIC, LafManagerListener { applyOptions() })
         connection.subscribe(EditorColorsManager.TOPIC, EditorColorsListener { applyPageStyle() })
     }
 
@@ -76,14 +78,13 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     }
 
     /**
-     * Adopts the preview theme from the settings and the IDE: a change between light and dark
-     * restarts the preview task (Tinymist only takes it as a start argument), otherwise only the
-     * page background is updated.
+     * Adopts the preview options from the settings and the IDE theme: a changed start option (light
+     * or dark, partial rendering) restarts the preview task, otherwise only the page style is updated.
      */
-    fun applyTheme() {
+    fun applyOptions() {
         if (disposed) return
         val server = previewServer
-        if (server != null && state is State.Running && wantsDark() != runningDark) {
+        if (server != null && state is State.Running && wantedOptions() != runningOptions) {
             val id = taskId
             previewServer = null
             lastScroll = null
@@ -155,9 +156,9 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         update(State.Starting)
         val id = "typstwriter-" + UUID.randomUUID()
         taskId = id
-        val dark = wantsDark()
+        val options = wantedOptions()
         ApplicationManager.getApplication().executeOnPooledThread {
-            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path, dark) }
+            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path, options) }
             ApplicationManager.getApplication().invokeLater {
                 starting = false
                 if (disposed) {
@@ -166,7 +167,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
                 }
                 result.onSuccess { endpoint ->
                     previewServer = server
-                    runningDark = dark
+                    runningOptions = options
                     failedServer = null
                     lastScroll = null
                     showInBrowser(endpoint)
@@ -186,7 +187,9 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         if (existing != null) {
             existing.loadURL(endpoint.url)
         } else {
-            browser = JBCefBrowser(endpoint.url).also { created ->
+            // CEF delivers at most 30 frames per second from an off-screen browser by default,
+            // which makes scrolling the preview visibly choppy.
+            browser = JBCefBrowserBuilder().setUrl(endpoint.url).setWindowlessFramerate(FRAME_RATE).build().also { created ->
                 Disposer.register(this, created)
                 created.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
                     override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
@@ -198,7 +201,13 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         browser?.component?.background = PreviewColors.background(runningDark)
     }
 
-    private fun wantsDark(): Boolean = TypstSettings.getInstance().state.previewTheme.isDark(!JBColor.isBright())
+    private fun wantedOptions(): PreviewOptions {
+        val settings = TypstSettings.getInstance().state
+        return PreviewOptions(
+            dark = settings.previewTheme.isDark(!JBColor.isBright()),
+            partialRendering = settings.partialRendering,
+        )
+    }
 
     /**
      * Makes Tinymist's page fit into the IDE: it takes the color around the pages from a VS Code
@@ -211,6 +220,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         current.component.background = color
         val script = PreviewColors.pageStyleScript(color, runningDark, JBCefScrollbarsHelper.buildScrollbarsStyle())
         current.cefBrowser.executeJavaScript(script, current.cefBrowser.url, 0)
+        current.cefBrowser.executeJavaScript(PreviewColors.followPatchScript, current.cefBrowser.url, 0)
     }
 
     private fun update(newState: State) {
@@ -234,7 +244,8 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     }
 
     private companion object {
-        const val POLL_INTERVAL_MS = 700
+        const val POLL_INTERVAL_MS = 250
+        const val FRAME_RATE = 60
         val LOG = logger<TypstPreviewSession>()
     }
 }

@@ -49,9 +49,9 @@ class TypstPreviewService(private val project: Project) : Disposable {
         if (entry.references == 0) alarm.addRequest(entry.idleDispose, IDLE_GRACE_MS)
     }
 
-    /** Lets every session adopt the current preview theme (restarting those whose darkness changed). */
-    fun applyTheme() {
-        entries.values.forEach { it.session.applyTheme() }
+    /** Lets every session adopt the current preview options (restarting those whose start options changed). */
+    fun applyOptions() {
+        entries.values.forEach { it.session.applyOptions() }
     }
 
     override fun dispose() {
@@ -64,10 +64,10 @@ class TypstPreviewService(private val project: Project) : Disposable {
 
         fun getInstance(project: Project): TypstPreviewService = project.service()
 
-        /** [applyTheme] in all open projects that have previews. EDT only. */
-        fun applyThemeEverywhere() {
+        /** [applyOptions] in all open projects that have previews. EDT only. */
+        fun applyOptionsEverywhere() {
             for (project in ProjectManager.getInstance().openProjects) {
-                if (!project.isDisposed) project.serviceIfCreated<TypstPreviewService>()?.applyTheme()
+                if (!project.isDisposed) project.serviceIfCreated<TypstPreviewService>()?.applyOptions()
             }
         }
     }

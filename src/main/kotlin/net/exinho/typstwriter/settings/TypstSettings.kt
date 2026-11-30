@@ -21,6 +21,9 @@ class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
         /** Light or dark preview. */
         var previewTheme: PreviewTheme = PreviewTheme.FOLLOW_IDE
 
+        /** Let Tinymist render only the visible part of the document. */
+        var partialRendering: Boolean = true
+
         /** PDF standard of the quick PDF export and the preselection of the export dialog. */
         var defaultPdfStandard: PdfStandard = PdfStandard.PDF_2_0
     }

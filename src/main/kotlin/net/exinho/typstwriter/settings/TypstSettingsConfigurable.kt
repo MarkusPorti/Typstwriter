@@ -5,6 +5,7 @@ import com.intellij.openapi.options.BoundSearchableConfigurable
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.bindItem
+import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.toNullableProperty
@@ -42,6 +43,11 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
                     comboBox(PreviewTheme.entries).bindItem(state::previewTheme.toNullableProperty())
                         .comment("Dark inverts the colors of the pages (images keep theirs) and uses the editor background around them.")
                 }
+                row {
+                    checkBox("Render only the visible part of the document")
+                        .bindSelected(state::partialRendering)
+                        .comment("Much faster loading and scrolling for long documents. Experimental in Tinymist; turn it off if pages are missing.")
+                }
                 row("Scroll synchronization:") {
                     comboBox(ScrollSyncMode.entries).bindItem(state::scrollSyncMode.toNullableProperty())
                         .comment("Controls whether the preview follows the cursor and the scroll position of the editor.")
@@ -59,10 +65,10 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
     override fun apply() {
         val state = TypstSettings.getInstance().state
         val tinymistBefore = state.customTinymistPath
-        val themeBefore = state.previewTheme
+        val previewBefore = state.previewTheme to state.partialRendering
         super.apply()
         // Restarting the server also restarts every preview, so only do it when needed.
         if (state.customTinymistPath != tinymistBefore) TinymistSetup.restartServers()
-        if (state.previewTheme != themeBefore) TypstPreviewService.applyThemeEverywhere()
+        if (state.previewTheme to state.partialRendering != previewBefore) TypstPreviewService.applyOptionsEverywhere()
     }
 }

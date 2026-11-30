@@ -41,6 +41,12 @@ object PreviewColors {
         })();
     """.trimIndent()
 
+    /** Script that makes the page follow scroll sync smoothly (see `follow-patch.js`). */
+    val followPatchScript: String by lazy {
+        PreviewColors::class.java.getResource("follow-patch.js")?.readText()
+            ?: error("follow-patch.js is missing from the plugin")
+    }
+
     /** A JavaScript string literal for [value]. */
     fun jsString(value: String): String = buildString {
         append('\'')

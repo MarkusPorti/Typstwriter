@@ -18,4 +18,12 @@ class PreviewColorsTest {
         assertTrue(script.contains("colorScheme = 'dark'"))
         assertTrue(script.contains("style.textContent = '::-webkit-scrollbar { width: 10px; }'"))
     }
+
+    @Test
+    fun `follow patch is bundled and guards against being applied twice`() {
+        val script = PreviewColors.followPatchScript
+        assertTrue(script.contains("window.__typstwriterFollowPatch"))
+        assertTrue(script.contains("Element.prototype.scrollTo"))
+        assertTrue(script.contains("requestAnimationFrame"))
+    }
 }
