@@ -4,15 +4,19 @@
     <vendor>Typstwriter contributors</vendor>
 
     <description><![CDATA[
-        Unofficial community plugin that brings first-class
-        <a href="https://typst.app">Typst</a> support to IntelliJ-based IDEs
-        such as IntelliJ IDEA and PyCharm.
+        Unofficial community plugin that brings <a href="https://typst.app">Typst</a> support to
+        IntelliJ-based IDEs such as IntelliJ IDEA and PyCharm, built on the
+        <a href="https://github.com/Myriad-Dreamin/tinymist">Tinymist</a> language server.
         <ul>
-            <li>Syntax highlighting for <code>.typ</code> files</li>
-            <li>Code completion, diagnostics and navigation powered by Tinymist</li>
-            <li>Live preview with synchronized scrolling</li>
-            <li>PDF export with page range and resolution settings</li>
+            <li>Syntax highlighting for markup, code and math, with adjustable colors</li>
+            <li>Code completion, diagnostics, hover, go to definition and formatting powered by Tinymist</li>
+            <li>Live preview next to the editor that follows the caret and scrolling, with click-to-source
+                and a dark mode for dark IDE themes</li>
+            <li>Main file per project for documents that consist of several files</li>
+            <li>Export to PDF (including PDF/A and PDF/UA), PNG and SVG, or straight to PDF with one click</li>
+            <li>Tinymist is downloaded for you and kept up to date; your own installation works as well</li>
         </ul>
+        Requires IDE version 2026.2 or newer.
         Typstwriter is not affiliated with or endorsed by Typst GmbH.
     ]]></description>
 
