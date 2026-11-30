@@ -1,0 +1,34 @@
+<list>
+    <!-- Only what the platform defaults cannot express; everything else falls back to default keys. -->
+    <option name="TYPST_HEADING">
+        <value>
+            <option name="FOREGROUND" value="0b6e99"/>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="TYPST_STRONG">
+        <value>
+            <option name="FONT_TYPE" value="1"/>
+        </value>
+    </option>
+    <option name="TYPST_EMPH">
+        <value>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+    <option name="TYPST_STRONG_EMPH">
+        <value>
+            <option name="FONT_TYPE" value="3"/>
+        </value>
+    </option>
+    <option name="TYPST_PARAMETER">
+        <value>
+            <option name="FOREGROUND" value="a0522d"/>
+        </value>
+    </option>
+    <option name="TYPST_MATH_VARIABLE">
+        <value>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+</list>

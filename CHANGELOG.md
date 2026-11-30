@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Much richer syntax highlighting: the lexer now follows markup, code and math mode. Headings, strong and emphasized text (bold/italic), term lists, function calls and declarations, parameters (named arguments, `let` parameters, closure parameters), fields, keywords, literals, strings, numbers with units, labels and references, links, list markers, shorthands and `#` expressions get their own colors; math is split into variables (italic), symbols, functions, named arguments, numbers and operators. Colors fall back to keys that are colored in all bundled schemes, and Tinymist's semantic tokens no longer paint over them.
+- Color settings page under *Settings | Editor | Color Scheme | Typst* with a demo text.
 - Opening or focusing another file brings the preview to the caret position in that file. Several candidate positions are sent (nearest last), so files that start with code or markup still scroll to the first text that is rendered.
 
 ### Fixed

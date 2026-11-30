@@ -29,6 +29,9 @@
                                implementationClass="net.exinho.typstwriter.lang.TypstParserDefinition"/>
         <lang.syntaxHighlighterFactory language="Typst"
                                        implementationClass="net.exinho.typstwriter.lang.TypstSyntaxHighlighterFactory"/>
+        <colorSettingsPage implementation="net.exinho.typstwriter.lang.TypstColorSettingsPage"/>
+        <additionalTextAttributes scheme="Default" file="colorSchemes/TypstDefault.xml"/>
+        <additionalTextAttributes scheme="Darcula" file="colorSchemes/TypstDarcula.xml"/>
         <lang.commenter language="Typst"
                         implementationClass="net.exinho.typstwriter.lang.TypstCommenter"/>
 
