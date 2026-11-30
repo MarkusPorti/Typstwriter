@@ -1,7 +1,8 @@
 package net.exinho.typstwriter.tinymist
 
-import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.openapi.components.service
+import com.intellij.openapi.util.SystemInfo
+import com.intellij.util.EnvironmentUtil
 import net.exinho.typstwriter.settings.TypstSettings
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,7 +29,13 @@ object TinymistLocator {
             return if (path != null && Files.isRegularFile(path)) TinymistLocation(path, TinymistSource.CUSTOM) else null
         }
         service<TinymistInstaller>().managedExecutable()?.let { return TinymistLocation(it, TinymistSource.MANAGED) }
-        PathEnvironmentVariableUtil.findAllExeFilesInPath("tinymist").firstOrNull()?.let { return TinymistLocation(it.toPath(), TinymistSource.PATH) }
+        // EnvironmentUtil has the PATH of the login shell, also when the IDE was started from a desktop launcher.
+        ExecutableSearch.findFirst(
+            name = "tinymist",
+            pathValue = EnvironmentUtil.getValue("PATH") ?: System.getenv("PATH"),
+            windows = SystemInfo.isWindows,
+            windowsExtensions = EnvironmentUtil.getValue("PATHEXT"),
+        )?.let { return TinymistLocation(it, TinymistSource.PATH) }
         return null
     }
 }

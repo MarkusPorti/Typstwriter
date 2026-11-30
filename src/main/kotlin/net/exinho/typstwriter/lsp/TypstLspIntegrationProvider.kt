@@ -1,18 +1,20 @@
 package net.exinho.typstwriter.lsp
 
+import com.google.gson.JsonElement
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
-import com.google.gson.JsonElement
 import com.intellij.platform.lsp.api.Lsp4jClient
-import com.intellij.platform.lsp.api.LspServer
+import com.intellij.platform.lsp.api.LspClient
+import com.intellij.platform.lsp.api.LspClientManager
+import com.intellij.platform.lsp.api.LspIntegrationProvider
 import com.intellij.platform.lsp.api.LspServerNotificationsHandler
-import com.intellij.platform.lsp.api.LspServerSupportProvider
-import com.intellij.platform.lsp.api.ProjectWideLspServerDescriptor
+import com.intellij.platform.lsp.api.LspServerState
+import com.intellij.platform.lsp.api.ProjectWideLspClientDescriptor
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensCustomizer
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensDisabled
-import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
+import com.intellij.platform.lsp.api.lsWidget.LspClientWidgetItem
 import net.exinho.typstwriter.icons.TypstIcons
 import net.exinho.typstwriter.settings.TypstSettingsConfigurable
 import net.exinho.typstwriter.tinymist.TinymistLocator
@@ -21,19 +23,20 @@ import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
-class TypstLspServerSupportProvider : LspServerSupportProvider {
-    override fun fileOpened(project: Project, file: VirtualFile, serverStarter: LspServerSupportProvider.LspServerStarter) {
+/** Starts Tinymist for Typst files through the platform LSP API. */
+class TypstLspIntegrationProvider : LspIntegrationProvider {
+    override fun fileOpened(project: Project, file: VirtualFile, clientStarter: LspIntegrationProvider.LspClientStarter) {
         if (!isTypstFile(file)) return
         val location = TinymistLocator.locate()
         if (location == null) {
             TinymistSetup.notifyMissing(project)
             return
         }
-        serverStarter.ensureServerStarted(TypstLspServerDescriptor(project, location.executable))
+        clientStarter.ensureClientStarted(TypstLspClientDescriptor(project, location.executable))
     }
 
-    override fun createLspServerWidgetItem(lspServer: LspServer, currentFile: VirtualFile?): LspServerWidgetItem =
-        LspServerWidgetItem(lspServer, currentFile, TypstIcons.FILE, TypstSettingsConfigurable::class.java)
+    override fun createWidgetItem(lspClient: LspClient, currentFile: VirtualFile?): LspClientWidgetItem =
+        LspClientWidgetItem(lspClient, currentFile, TypstIcons.FILE, TypstSettingsConfigurable::class.java)
 
     internal companion object {
         fun isTypstFile(file: VirtualFile): Boolean = file.extension.equals("typ", ignoreCase = true)
@@ -41,10 +44,10 @@ class TypstLspServerSupportProvider : LspServerSupportProvider {
 }
 
 /** Runs `tinymist lsp` (stdio) once per project. */
-class TypstLspServerDescriptor(project: Project, private val executable: Path) :
-    ProjectWideLspServerDescriptor(project, "Typst") {
+class TypstLspClientDescriptor(project: Project, private val executable: Path) :
+    ProjectWideLspClientDescriptor(project, "Typst") {
 
-    override fun isSupportedFile(file: VirtualFile): Boolean = TypstLspServerSupportProvider.isTypstFile(file)
+    override fun isSupportedFile(file: VirtualFile): Boolean = TypstLspIntegrationProvider.isTypstFile(file)
 
     // The lexer already colors everything, and the platform's default mapping of Tinymist's semantic
     // tokens painted over those colors (mostly with "plain"). So do not request them at all, which
@@ -79,9 +82,14 @@ class TypstLsp4jClient(handler: LspServerNotificationsHandler) : Lsp4jClient(han
 
 /** Helpers to reach the running Typst language server of a project. */
 object TypstLsp {
-    /** The language server of [project] if it is up and running, otherwise `null`. */
-    fun runningServer(project: Project): LspServer? =
-        com.intellij.platform.lsp.api.LspServerManager.getInstance(project)
-            .getServersForProvider(TypstLspServerSupportProvider::class.java)
-            .firstOrNull { it.state == com.intellij.platform.lsp.api.LspServerState.Running }
+    /** The client of [project]'s language server if the server is up and running, otherwise `null`. */
+    fun runningClient(project: Project): LspClient? =
+        LspClientManager.getInstance(project)
+            .getClients(TypstLspIntegrationProvider::class.java)
+            .firstOrNull { it.state == LspServerState.Running }
+
+    /** Restarts the Typst language server of [project], e.g. after the executable changed. */
+    fun restart(project: Project) {
+        LspClientManager.getInstance(project).stopAndRestartClientsIfNeeded(TypstLspIntegrationProvider::class.java)
+    }
 }

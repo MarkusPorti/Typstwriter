@@ -18,6 +18,8 @@
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lsp</depends>
+    <!-- The embedded browser of the preview (a bundled plugin since IDE 2026.2). -->
+    <depends>com.intellij.modules.jcef</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Typst"
@@ -36,8 +38,8 @@
                         implementationClass="net.exinho.typstwriter.lang.TypstCommenter"/>
 
         <fileEditorProvider implementation="net.exinho.typstwriter.preview.TypstFileEditorProvider"/>
-        <platform.lsp.serverSupportProvider
-                implementation="net.exinho.typstwriter.lsp.TypstLspServerSupportProvider"/>
+        <platform.lsp.integrationProvider
+                implementation="net.exinho.typstwriter.lsp.TypstLspIntegrationProvider"/>
         <applicationConfigurable parentId="tools"
                                  id="net.exinho.typstwriter.settings"
                                  displayName="Typstwriter"

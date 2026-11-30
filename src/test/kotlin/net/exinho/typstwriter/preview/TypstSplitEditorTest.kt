@@ -1,5 +1,6 @@
 package net.exinho.typstwriter.preview
 
+import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileEditorProvider
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -24,7 +25,7 @@ class TypstSplitEditorTest : BasePlatformTestCase() {
     }
 
     fun `test provider is registered`() {
-        val providers = FileEditorProvider.EP_FILE_EDITOR_PROVIDER.extensionList
+        val providers = ExtensionPointName<FileEditorProvider>("com.intellij.fileEditorProvider").extensionList
         assertTrue(providers.any { it is TypstFileEditorProvider })
     }
 

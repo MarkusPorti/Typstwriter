@@ -27,7 +27,8 @@ class ScrollThrottleTest {
         val sends = mutableListOf<Long>()
         while (clock < 1000) {
             throttle.request()?.let { nextSendAt = clock + it }
-            if (nextSendAt != null && clock >= nextSendAt!!) {
+            val due = nextSendAt
+            if (due != null && clock >= due) {
                 throttle.sent()
                 sends += clock
                 nextSendAt = null

@@ -1,7 +1,7 @@
 package net.exinho.typstwriter.preview
 
 import com.google.gson.JsonObject
-import com.intellij.platform.lsp.api.LspServer
+import com.intellij.platform.lsp.api.LspClient
 import org.eclipse.lsp4j.ExecuteCommandParams
 import java.io.IOException
 
@@ -65,24 +65,24 @@ object TinymistPreviewCommands {
     }
 
     @Throws(IOException::class)
-    fun start(server: LspServer, taskId: String, inputPath: String, options: PreviewOptions): PreviewEndpoint {
+    fun start(client: LspClient, taskId: String, inputPath: String, options: PreviewOptions): PreviewEndpoint {
         // Always pass the timeout explicitly: the synthetic default-argument bridge does not exist in newer IDEs.
-        val result = server.sendRequestSync(REQUEST_TIMEOUT_MS) {
+        val result = client.sendRequestSync(REQUEST_TIMEOUT_MS) {
             it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath, options))))
         }
         return parseEndpoint(result)
     }
 
-    fun kill(server: LspServer, taskId: String) {
-        server.sendNotification {
+    fun kill(client: LspClient, taskId: String) {
+        client.sendNotification {
             // A request is required by the protocol; the result is irrelevant, so it is not awaited.
             it.workspaceService.executeCommand(ExecuteCommandParams(KILL, listOf(taskId)))
         }
     }
 
     /** Scrolls the preview to the given source position. Fire and forget; safe to call from any thread. */
-    fun scroll(server: LspServer, taskId: String, filePath: String, line: Int, character: Int) {
-        server.sendNotification {
+    fun scroll(client: LspClient, taskId: String, filePath: String, line: Int, character: Int) {
+        client.sendNotification {
             it.workspaceService.executeCommand(ExecuteCommandParams(SCROLL, scrollArguments(taskId, filePath, line, character)))
         }
     }

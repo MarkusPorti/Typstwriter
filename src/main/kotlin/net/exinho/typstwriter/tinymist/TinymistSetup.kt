@@ -10,8 +10,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
-import com.intellij.platform.lsp.api.LspServerManager
-import net.exinho.typstwriter.lsp.TypstLspServerSupportProvider
+import net.exinho.typstwriter.lsp.TypstLsp
 import net.exinho.typstwriter.settings.TypstSettingsConfigurable
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,7 +59,7 @@ object TinymistSetup {
     fun restartServers() {
         for (project in ProjectManager.getInstance().openProjects) {
             if (!project.isDisposed) {
-                LspServerManager.getInstance(project).stopAndRestartIfNeeded(TypstLspServerSupportProvider::class.java)
+                TypstLsp.restart(project)
             }
         }
     }

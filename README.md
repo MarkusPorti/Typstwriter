@@ -19,7 +19,7 @@ See [ROADMAP.md](ROADMAP.md) for details.
 
 ## Requirements
 
-- An IntelliJ-based IDE, version **2025.2 or newer** (the plugin relies on the platform LSP API).
+- An IntelliJ-based IDE, version **2026.2 or newer** (the plugin relies on the platform LSP client API and the bundled JCEF browser).
 - [Tinymist](https://github.com/Myriad-Dreamin/tinymist) as language server. When none is found, Typstwriter offers to download a pinned, checksum-verified release. You can also use `tinymist` from your `PATH` or choose an executable under *Settings | Tools | Typstwriter*.
 
 ## Development
@@ -49,7 +49,7 @@ cd Typstwriter
 ### Common tasks
 
 ```sh
-./gradlew runIde        # start a sandbox IDE (IntelliJ IDEA Ultimate 2025.2) with the plugin
+./gradlew runIde        # start a sandbox IDE (IntelliJ IDEA Ultimate 2026.2) with the plugin
 ./gradlew check         # run tests
 ./gradlew buildPlugin   # build the distributable ZIP into build/distributions
 ./gradlew verifyPlugin  # run the JetBrains Plugin Verifier against recent IDEs (downloads several GB)

@@ -18,7 +18,7 @@ class ToggleMainFileAction : AnAction(), DumbAware {
             file.fileType == TypstFileType.INSTANCE
         e.presentation.isEnabledAndVisible = applicable
         if (applicable) {
-            val isMain = TypstProjectSettings.getInstance(project!!).isMainFile(file!!)
+            val isMain = TypstProjectSettings.getInstance(project).isMainFile(file)
             e.presentation.text = if (isMain) "Unset as Typst Main File" else "Set as Typst Main File"
         }
     }

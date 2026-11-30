@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Opening or focusing another file brings the preview to the caret position in that file. Several candidate positions are sent (nearest last), so files that start with code or markup still scroll to the first text that is rendered.
 
 ### Fixed
+- Looking up `tinymist` on the `PATH` no longer uses a platform API that is scheduled for removal in IDE 2026.3.
 - The area around the pages in the preview used a fixed gray; it now matches the editor background.
 - Scroll synchronization: Tinymist only resolves positions inside rendered text, so scroll and caret positions are now nudged into the text (previously the editor position was never found).
 - Switching between files of the same document no longer restarts the preview: one preview (and one browser) is shared per document and kept alive briefly after the last editor closes.
@@ -23,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tinymist's custom notifications no longer flood the IDE log with warnings.
 
 ### Changed
+- **Requires IDE 2026.2 or newer** (was 2025.2). The plugin uses the renamed LSP client API (`LspIntegrationProvider`, `LspClient`, …) and depends on the bundled JCEF plugin that the preview browser moved into with 2026.2, without fallbacks for older IDEs. Verified with 2026.2, 2026.2.3, 2026.3.0.1 and 2026.3.1 RC (Plugin Verifier: compatible, no deprecated API; build and test suite on 2026.2 and 2026.3.0.1).
 - Tinymist's semantic tokens are no longer requested at all (they were already ignored), which saves work after every change. Uses the LSP customization API instead of the per-feature descriptor property that is scheduled for removal.
 - Replaced further APIs scheduled for removal in IDE 2026.2 (toolbar text of the export actions, document list in the export dialog). The Plugin Verifier now reports no scheduled-for-removal usages on 2026.2.3.
 - Faster preview for long documents: Tinymist renders only the visible part (*Render only the visible part of the document* in the settings, on by default). In a 63-page document this cut the first rendering from about 2 s to 0.25 s, the DOM from 190,000 to 1,600 elements and the browser's blocking work per jump from 330 ms (up to 3 s) to under 175 ms.

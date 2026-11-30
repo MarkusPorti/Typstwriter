@@ -16,7 +16,16 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 
     intellijPlatform {
-        intellijIdeaUltimate(providers.gradleProperty("platformVersion"))
+        // `-PlocalPlatform=/path/to/ide` builds and tests against a local IDE installation instead,
+        // e.g. to check a newer IDE than `platformVersion` before supporting it.
+        val localPlatform = providers.gradleProperty("localPlatform").orNull?.takeIf { it.isNotBlank() }
+        if (localPlatform != null) {
+            local(localPlatform)
+        } else {
+            intellijIdeaUltimate(providers.gradleProperty("platformVersion"))
+        }
+        // The embedded browser of the preview (JCEF) is a bundled plugin since 2026.2.
+        bundledPlugin("com.intellij.modules.jcef")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
         zipSigner()

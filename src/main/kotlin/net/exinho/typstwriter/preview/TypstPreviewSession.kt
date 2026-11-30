@@ -6,7 +6,7 @@ import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.platform.lsp.api.LspServer
+import com.intellij.platform.lsp.api.LspClient
 import com.intellij.ide.ui.LafManagerListener
 import com.intellij.openapi.editor.colors.EditorColorsListener
 import com.intellij.openapi.editor.colors.EditorColorsManager
@@ -51,8 +51,8 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     private var timer: Timer? = null
     private var taskId = ""
-    private var previewServer: LspServer? = null
-    private var failedServer: LspServer? = null
+    private var previewClient: LspClient? = null
+    private var failedClient: LspClient? = null
     private var starting = false
     private var disposed = false
     private var lastScroll: Pair<String, SourcePosition>? = null
@@ -83,13 +83,13 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
      */
     fun applyOptions() {
         if (disposed) return
-        val server = previewServer
-        if (server != null && state is State.Running && wantedOptions() != runningOptions) {
+        val client = previewClient
+        if (client != null && state is State.Running && wantedOptions() != runningOptions) {
             val id = taskId
-            previewServer = null
+            previewClient = null
             lastScroll = null
             ApplicationManager.getApplication().executeOnPooledThread {
-                runCatching { TinymistPreviewCommands.kill(server, id) }
+                runCatching { TinymistPreviewCommands.kill(client, id) }
             }
             refresh()
         } else {
@@ -99,7 +99,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
 
     /** Forgets a failure and tries to start the preview again. */
     fun retry() {
-        failedServer = null
+        failedClient = null
         refresh()
     }
 
@@ -110,7 +110,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
      */
     fun scrollTo(path: String, candidates: List<SourcePosition>, force: Boolean = false) {
         val preferred = candidates.firstOrNull() ?: return
-        val server = previewServer ?: return
+        val client = previewClient ?: return
         if (state !is State.Running) return
         val request = path to preferred
         if (!force && request == lastScroll) return
@@ -120,7 +120,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
             // Positions that do not exist in the document are ignored by Tinymist, so sending the
             // least preferred first leaves the preview at the most preferred one that does exist.
             for (position in candidates.asReversed()) {
-                TinymistPreviewCommands.scroll(server, id, path, position.line, position.character)
+                TinymistPreviewCommands.scroll(client, id, path, position.line, position.character)
             }
         }
     }
@@ -138,43 +138,43 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
 
     private fun refresh() {
         if (disposed || starting) return
-        val server = TypstLsp.runningServer(project)
+        val client = TypstLsp.runningClient(project)
         when {
-            server == null -> {
-                previewServer = null
+            client == null -> {
+                previewClient = null
                 lastScroll = null
                 update(if (TinymistLocator.locate() == null) State.MissingTinymist else State.WaitingForServer)
             }
-            server === previewServer -> Unit
-            server === failedServer -> Unit
-            else -> start(server)
+            client === previewClient -> Unit
+            client === failedClient -> Unit
+            else -> start(client)
         }
     }
 
-    private fun start(server: LspServer) {
+    private fun start(client: LspClient) {
         starting = true
         update(State.Starting)
         val id = "typstwriter-" + UUID.randomUUID()
         taskId = id
         val options = wantedOptions()
         ApplicationManager.getApplication().executeOnPooledThread {
-            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path, options) }
+            val result = runCatching { TinymistPreviewCommands.start(client, id, target.path, options) }
             ApplicationManager.getApplication().invokeLater {
                 starting = false
                 if (disposed) {
-                    result.onSuccess { TinymistPreviewCommands.kill(server, id) }
+                    result.onSuccess { TinymistPreviewCommands.kill(client, id) }
                     return@invokeLater
                 }
                 result.onSuccess { endpoint ->
-                    previewServer = server
+                    previewClient = client
                     runningOptions = options
-                    failedServer = null
+                    failedClient = null
                     lastScroll = null
                     showInBrowser(endpoint)
                     update(State.Running(endpoint))
                 }.onFailure { error ->
                     LOG.warn("Could not start the preview of ${target.path}", error)
-                    failedServer = server
+                    failedClient = client
                     update(State.Failed(error.message ?: error.javaClass.simpleName))
                 }
             }
@@ -233,12 +233,12 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         disposed = true
         stopPolling()
         listeners.clear()
-        val server = previewServer
+        val client = previewClient
         val id = taskId
-        previewServer = null
-        if (server != null) {
+        previewClient = null
+        if (client != null) {
             ApplicationManager.getApplication().executeOnPooledThread {
-                runCatching { TinymistPreviewCommands.kill(server, id) }
+                runCatching { TinymistPreviewCommands.kill(client, id) }
             }
         }
     }

@@ -5,7 +5,7 @@ Architecture decisions:
 | Area | Decision |
 |---|---|
 | Language support | Hybrid: Tinymist via the platform LSP API, plus an own lexer for instant highlighting |
-| Target IDEs | 2025.2+ (platform LSP API, no LSP4IJ dependency) |
+| Target IDEs | 2026.2+ (platform LSP client API, JCEF as bundled plugin; no LSP4IJ dependency, no fallbacks for older IDEs) |
 | Preview | Tinymist preview server embedded via JCEF; fallback: open in external browser |
 | Tinymist binary | Downloaded on first start (checksum verified); custom path supported |
 
@@ -22,6 +22,4 @@ Architecture decisions:
 ## Open points
 
 - Scroll sync: the editor drives the preview; the preview does not drive the editor while scrolling (only clicks jump to the source).
-- Preview does not follow the IDE's dark theme yet.
 - Tinymist update checks.
-- Renamed LSP API (2026.1.4+: `LspServerSupportProvider` → `LspIntegrationProvider`, `LspServer` → `LspClient`, `LspServerManager` → `LspClientManager`, `ProjectWideLspServerDescriptor` → `ProjectWideLspClientDescriptor`, `LspServerWidgetItem` → `LspClientWidgetItem`). Postponed on purpose: the new names do not exist in 2025.2, the old ones are only deprecated (not scheduled for removal as of 2026.2.3). Migrate when dropping 2025.x or when JetBrains schedules them for removal. The parts that were scheduled for removal are already migrated.
