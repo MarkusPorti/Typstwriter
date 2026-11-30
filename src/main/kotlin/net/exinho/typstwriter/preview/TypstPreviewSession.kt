@@ -7,9 +7,18 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.LspServer
+import com.intellij.ide.ui.LafManagerListener
+import com.intellij.openapi.editor.colors.EditorColorsListener
+import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.ui.JBColor
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
+import com.intellij.ui.jcef.JBCefScrollbarsHelper
 import net.exinho.typstwriter.lsp.TypstLsp
+import net.exinho.typstwriter.settings.TypstSettings
+import org.cef.browser.CefBrowser
+import org.cef.browser.CefFrame
+import org.cef.handler.CefLoadHandlerAdapter
 import net.exinho.typstwriter.tinymist.TinymistLocator
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -46,6 +55,14 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
     private var starting = false
     private var disposed = false
     private var lastScroll: Pair<String, SourcePosition>? = null
+    // Whether the running preview task was started dark (a start argument of Tinymist).
+    private var runningDark = false
+
+    init {
+        val connection = ApplicationManager.getApplication().messageBus.connect(this)
+        connection.subscribe(LafManagerListener.TOPIC, LafManagerListener { applyTheme() })
+        connection.subscribe(EditorColorsManager.TOPIC, EditorColorsListener { applyPageStyle() })
+    }
 
     /** Calls [listener] whenever [state] changes, until [parent] is disposed. */
     fun addListener(parent: Disposable, listener: () -> Unit) {
@@ -56,6 +73,27 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
             if (listeners.isEmpty()) stopPolling()
         }
         refresh()
+    }
+
+    /**
+     * Adopts the preview theme from the settings and the IDE: a change between light and dark
+     * restarts the preview task (Tinymist only takes it as a start argument), otherwise only the
+     * page background is updated.
+     */
+    fun applyTheme() {
+        if (disposed) return
+        val server = previewServer
+        if (server != null && state is State.Running && wantsDark() != runningDark) {
+            val id = taskId
+            previewServer = null
+            lastScroll = null
+            ApplicationManager.getApplication().executeOnPooledThread {
+                runCatching { TinymistPreviewCommands.kill(server, id) }
+            }
+            refresh()
+        } else {
+            applyPageStyle()
+        }
     }
 
     /** Forgets a failure and tries to start the preview again. */
@@ -117,8 +155,9 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         update(State.Starting)
         val id = "typstwriter-" + UUID.randomUUID()
         taskId = id
+        val dark = wantsDark()
         ApplicationManager.getApplication().executeOnPooledThread {
-            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path) }
+            val result = runCatching { TinymistPreviewCommands.start(server, id, target.path, dark) }
             ApplicationManager.getApplication().invokeLater {
                 starting = false
                 if (disposed) {
@@ -127,6 +166,7 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
                 }
                 result.onSuccess { endpoint ->
                     previewServer = server
+                    runningDark = dark
                     failedServer = null
                     lastScroll = null
                     showInBrowser(endpoint)
@@ -146,8 +186,31 @@ class TypstPreviewSession(private val project: Project, val target: VirtualFile)
         if (existing != null) {
             existing.loadURL(endpoint.url)
         } else {
-            browser = JBCefBrowser(endpoint.url).also { Disposer.register(this, it) }
+            browser = JBCefBrowser(endpoint.url).also { created ->
+                Disposer.register(this, created)
+                created.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
+                    override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
+                        if (frame.isMain) ApplicationManager.getApplication().invokeLater { applyPageStyle() }
+                    }
+                }, created.cefBrowser)
+            }
         }
+        browser?.component?.background = PreviewColors.background(runningDark)
+    }
+
+    private fun wantsDark(): Boolean = TypstSettings.getInstance().state.previewTheme.isDark(!JBColor.isBright())
+
+    /**
+     * Makes Tinymist's page fit into the IDE: it takes the color around the pages from a VS Code
+     * variable and otherwise uses a fixed gray, and it shows the browser's default scrollbars.
+     */
+    private fun applyPageStyle() {
+        val current = browser ?: return
+        if (disposed || state !is State.Running) return
+        val color = PreviewColors.background(runningDark)
+        current.component.background = color
+        val script = PreviewColors.pageStyleScript(color, runningDark, JBCefScrollbarsHelper.buildScrollbarsStyle())
+        current.cefBrowser.executeJavaScript(script, current.cefBrowser.url, 0)
     }
 
     private fun update(newState: State) {

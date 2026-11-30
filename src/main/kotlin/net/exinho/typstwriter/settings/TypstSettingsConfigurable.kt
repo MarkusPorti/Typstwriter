@@ -9,6 +9,7 @@ import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.toNullableProperty
 import net.exinho.typstwriter.export.PdfStandard
+import net.exinho.typstwriter.preview.TypstPreviewService
 import net.exinho.typstwriter.tinymist.TinymistLocator
 import net.exinho.typstwriter.tinymist.TinymistPlatform
 import net.exinho.typstwriter.tinymist.TinymistSetup
@@ -37,6 +38,10 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
                 }
             }
             group("Preview") {
+                row("Theme:") {
+                    comboBox(PreviewTheme.entries).bindItem(state::previewTheme.toNullableProperty())
+                        .comment("Dark inverts the colors of the pages (images keep theirs) and uses the editor background around them.")
+                }
                 row("Scroll synchronization:") {
                     comboBox(ScrollSyncMode.entries).bindItem(state::scrollSyncMode.toNullableProperty())
                         .comment("Controls whether the preview follows the cursor and the scroll position of the editor.")
@@ -52,7 +57,12 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
     }
 
     override fun apply() {
+        val state = TypstSettings.getInstance().state
+        val tinymistBefore = state.customTinymistPath
+        val themeBefore = state.previewTheme
         super.apply()
-        TinymistSetup.restartServers()
+        // Restarting the server also restarts every preview, so only do it when needed.
+        if (state.customTinymistPath != tinymistBefore) TinymistSetup.restartServers()
+        if (state.previewTheme != themeBefore) TypstPreviewService.applyThemeEverywhere()
     }
 }

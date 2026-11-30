@@ -9,8 +9,19 @@ import java.io.IOException
 class TinymistPreviewCommandsTest {
     @Test
     fun `start arguments let the OS choose the port and never open a browser`() {
-        val args = TinymistPreviewCommands.startArguments("task-1", "/tmp/a.typ")
-        assertEquals(listOf("--task-id", "task-1", "--data-plane-host", "127.0.0.1:0", "--no-open", "/tmp/a.typ"), args)
+        val args = TinymistPreviewCommands.startArguments("task-1", "/tmp/a.typ", dark = false)
+        assertEquals(
+            listOf("--task-id", "task-1", "--data-plane-host", "127.0.0.1:0", "--invert-colors", "never", "--no-open", "/tmp/a.typ"),
+            args,
+        )
+    }
+
+    @Test
+    fun `a dark preview inverts the pages but not images`() {
+        val args = TinymistPreviewCommands.startArguments("task-1", "/tmp/a.typ", dark = true)
+        val strategy = JsonParser.parseString(args[args.indexOf("--invert-colors") + 1]).asJsonObject
+        assertEquals("always", strategy["rest"].asString)
+        assertEquals("never", strategy["image"].asString)
     }
 
     @Test

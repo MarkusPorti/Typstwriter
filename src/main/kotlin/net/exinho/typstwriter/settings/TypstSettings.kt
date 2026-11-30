@@ -18,6 +18,9 @@ class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
         /** How the editor position is mirrored in the preview. */
         var scrollSyncMode: ScrollSyncMode = ScrollSyncMode.SCROLL_AND_CURSOR
 
+        /** Light or dark preview. */
+        var previewTheme: PreviewTheme = PreviewTheme.FOLLOW_IDE
+
         /** PDF standard of the quick PDF export and the preselection of the export dialog. */
         var defaultPdfStandard: PdfStandard = PdfStandard.PDF_2_0
     }

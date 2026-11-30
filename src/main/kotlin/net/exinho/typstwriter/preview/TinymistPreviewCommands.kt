@@ -20,9 +20,17 @@ object TinymistPreviewCommands {
     private const val KILL = "tinymist.doKillPreview"
     private const val SCROLL = "tinymist.scrollPreview"
 
+    /** Inverts the pages for a dark preview, but not images (photos would look wrong inverted). */
+    const val DARK_INVERT_COLORS = """{"rest":"always","image":"never"}"""
+
     /** Command-line arguments for `tinymist.doStartPreview`; the OS picks a free port. */
-    fun startArguments(taskId: String, inputPath: String): List<String> =
-        listOf("--task-id", taskId, "--data-plane-host", "127.0.0.1:0", "--no-open", inputPath)
+    fun startArguments(taskId: String, inputPath: String, dark: Boolean): List<String> = listOf(
+        "--task-id", taskId,
+        "--data-plane-host", "127.0.0.1:0",
+        "--invert-colors", if (dark) DARK_INVERT_COLORS else "never",
+        "--no-open",
+        inputPath,
+    )
 
     /** Arguments for `tinymist.scrollPreview`: scroll the preview to a (0-based) source position. */
     fun scrollArguments(taskId: String, filePath: String, line: Int, character: Int): List<Any> = listOf(
@@ -48,10 +56,10 @@ object TinymistPreviewCommands {
     }
 
     @Throws(IOException::class)
-    fun start(server: LspServer, taskId: String, inputPath: String): PreviewEndpoint {
+    fun start(server: LspServer, taskId: String, inputPath: String, dark: Boolean): PreviewEndpoint {
         // Always pass the timeout explicitly: the synthetic default-argument bridge does not exist in newer IDEs.
         val result = server.sendRequestSync(REQUEST_TIMEOUT_MS) {
-            it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath))))
+            it.workspaceService.executeCommand(ExecuteCommandParams(START, listOf(startArguments(taskId, inputPath, dark))))
         }
         return parseEndpoint(result)
     }

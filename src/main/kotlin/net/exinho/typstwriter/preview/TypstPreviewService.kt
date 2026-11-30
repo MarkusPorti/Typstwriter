@@ -3,7 +3,9 @@ package net.exinho.typstwriter.preview
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.Alarm
@@ -47,6 +49,11 @@ class TypstPreviewService(private val project: Project) : Disposable {
         if (entry.references == 0) alarm.addRequest(entry.idleDispose, IDLE_GRACE_MS)
     }
 
+    /** Lets every session adopt the current preview theme (restarting those whose darkness changed). */
+    fun applyTheme() {
+        entries.values.forEach { it.session.applyTheme() }
+    }
+
     override fun dispose() {
         entries.values.forEach { Disposer.dispose(it.session) }
         entries.clear()
@@ -56,5 +63,12 @@ class TypstPreviewService(private val project: Project) : Disposable {
         const val IDLE_GRACE_MS = 60_000
 
         fun getInstance(project: Project): TypstPreviewService = project.service()
+
+        /** [applyTheme] in all open projects that have previews. EDT only. */
+        fun applyThemeEverywhere() {
+            for (project in ProjectManager.getInstance().openProjects) {
+                if (!project.isDisposed) project.serviceIfCreated<TypstPreviewService>()?.applyTheme()
+            }
+        }
     }
 }
