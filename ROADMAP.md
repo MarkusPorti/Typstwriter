@@ -15,7 +15,7 @@ Architecture decisions:
 | 1 – Language base | Tinymist lifecycle (locate / download / start / restart), completion, diagnostics, hover, go-to-definition, formatting, semantic tokens **(done; Tinymist update checks still open)** |
 | 2 – Preview | Split editor (source / split / preview) based on JCEF **(done)** |
 | 3 – Main file & scroll sync | Per-project main file setting, context action, editor-to-preview scroll and cursor sync, click-to-source **(done; see open points below)** |
-| 4 – Export | Dialog for PDF, PNG, SVG: page range, PPI, PDF standard, target path |
+| 4 – Export | Dialog for PDF, PNG, SVG: page range, PPI, PDF standard, target path **(done)** |
 | 5 – Release 1.0 | Marketplace listing, docs, screenshots, tests across IDE versions |
 | 6 – Later | Structure view, live templates, package management, snippets, spellcheck |
 

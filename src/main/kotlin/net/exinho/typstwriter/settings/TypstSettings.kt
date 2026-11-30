@@ -5,6 +5,7 @@ import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
+import net.exinho.typstwriter.export.PdfStandard
 
 /** Application-wide Typstwriter settings. */
 @Service(Service.Level.APP)
@@ -16,6 +17,9 @@ class TypstSettings : PersistentStateComponent<TypstSettings.SettingsState> {
 
         /** How the editor position is mirrored in the preview. */
         var scrollSyncMode: ScrollSyncMode = ScrollSyncMode.SCROLL_AND_CURSOR
+
+        /** PDF standard of the quick PDF export and the preselection of the export dialog. */
+        var defaultPdfStandard: PdfStandard = PdfStandard.PDF_2_0
     }
 
     private var state = SettingsState()

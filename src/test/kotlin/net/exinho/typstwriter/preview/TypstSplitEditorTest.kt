@@ -45,4 +45,17 @@ class TypstSplitEditorTest : BasePlatformTestCase() {
             Disposer.dispose(editor)
         }
     }
+
+    fun `test toolbar offers the export actions`() {
+        val file = myFixture.configureByText("main.typ", "= Hello").virtualFile
+        val editor = TypstFileEditorProvider().createEditor(project, file) as TypstSplitEditor
+        try {
+            assertNotNull(editor.component) // like the UI, create the component before disposing
+            val group = editor.createRightToolbarActionGroup() as com.intellij.openapi.actionSystem.DefaultActionGroup
+            val ids = group.getChildActionsOrStubs().map { com.intellij.openapi.actionSystem.ActionManager.getInstance().getId(it) }
+            assertEquals(listOf("Typstwriter.ExportPdf", "Typstwriter.Export"), ids)
+        } finally {
+            Disposer.dispose(editor)
+        }
+    }
 }

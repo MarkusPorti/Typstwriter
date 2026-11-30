@@ -8,6 +8,7 @@ import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.toNullableProperty
+import net.exinho.typstwriter.export.PdfStandard
 import net.exinho.typstwriter.tinymist.TinymistLocator
 import net.exinho.typstwriter.tinymist.TinymistPlatform
 import net.exinho.typstwriter.tinymist.TinymistSetup
@@ -39,6 +40,12 @@ class TypstSettingsConfigurable : BoundSearchableConfigurable("Typstwriter", "ne
                 row("Scroll synchronization:") {
                     comboBox(ScrollSyncMode.entries).bindItem(state::scrollSyncMode.toNullableProperty())
                         .comment("Controls whether the preview follows the cursor and the scroll position of the editor.")
+                }
+            }
+            group("Export") {
+                row("Default PDF standard:") {
+                    comboBox(PdfStandard.entries).bindItem(state::defaultPdfStandard.toNullableProperty())
+                        .comment("Used by the <b>PDF</b> button and preselected in the export dialog, unless a project chose another one there.")
                 }
             }
         }

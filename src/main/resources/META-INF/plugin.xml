@@ -54,5 +54,24 @@
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
         </action>
+        <action id="Typstwriter.Export"
+                class="net.exinho.typstwriter.export.ExportDocumentAction"
+                text="Export Typst Document…"
+                description="Export the Typst document to PDF, PNG or SVG">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </action>
+        <action id="Typstwriter.ExportPdf"
+                class="net.exinho.typstwriter.export.ExportPdfAction"
+                text="Export Typst Document to PDF"
+                description="Export the Typst document to a PDF next to it with default settings">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <group id="Typstwriter.EditorToolbar">
+            <reference ref="Typstwriter.ExportPdf"/>
+            <reference ref="Typstwriter.Export"/>
+        </group>
     </actions>
 </idea-plugin>
