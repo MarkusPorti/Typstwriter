@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>net.exinho.typstwriter</id>
     <name>Typstwriter</name>
-    <vendor>Typstwriter contributors</vendor>
+    <vendor>Markus Portugall</vendor>
 
     <description><![CDATA[
         Unofficial community plugin that brings <a href="https://typst.app">Typst</a> support to

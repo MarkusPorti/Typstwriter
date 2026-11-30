@@ -6,9 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.2.0] - Unreleased
 
-First release. Requires an IntelliJ-based IDE 2026.2 or newer.
+First full release. Requires an IntelliJ-based IDE 2026.2 or newer.
 
 ### Added
 
@@ -40,5 +40,10 @@ First release. Requires an IntelliJ-based IDE 2026.2 or newer.
 #### Settings
 - *Settings | Tools | Typstwriter*: Tinymist executable, download of the tested version, update check with *Check Now*, preview theme, partial rendering, scroll synchronization (off / follow cursor / follow cursor and scrolling), default PDF standard.
 
-[Unreleased]: https://github.com/MarkusPorti/Typstwriter/compare/v0.1.0...HEAD
+## [0.1.0] - 2026-11-29
+
+Initial upload to the JetBrains Marketplace, an early development state.
+
+[Unreleased]: https://github.com/MarkusPorti/Typstwriter/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/MarkusPorti/Typstwriter/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/MarkusPorti/Typstwriter/releases/tag/v0.1.0

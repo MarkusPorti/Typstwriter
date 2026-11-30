@@ -19,6 +19,10 @@ To check newer IDEs locally:
 ./gradlew test -PlocalPlatform=/path/to/ide
 ```
 
+`examples/showcase` is a small multi-file document that uses most of Typst's syntax. Open it in the
+sandbox IDE (set `main.typ` as main file) to try highlighting, the preview and the export, or to take
+screenshots. The lexer tests also run over it.
+
 If `DISPLAY` is set but no X server is reachable, run the tests with `env -u DISPLAY ./gradlew test`.
 
 ## Branches and releases

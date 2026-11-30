@@ -19,8 +19,8 @@
 | 2 – Preview | Split editor (source / split / preview) based on JCEF, dark theme, partial rendering | done |
 | 3 – Main file & scroll sync | Per-project main file, editor-to-preview scroll and cursor sync, click-to-source | done |
 | 4 – Export | Dialog for PDF, PNG, SVG (page range, PPI, PDF standard, target path), PDF button | done |
-| 5 – Release 0.1.0 | Documentation, Marketplace description, compatibility checks (2026.2 – 2026.3) | done |
-| | Marketplace vendor profile, screenshots, first upload through the Marketplace web UI | open |
+| 5 – Release 0.2.0 | Documentation, Marketplace description and vendor, compatibility checks (2026.2 – 2026.3), example document | done |
+| | Screenshots, Marketplace review of the initial upload (0.1.0), publishing 0.2.0 through the CI | open |
 | 6 – Later | Structure view, live templates, package management, snippets, spellcheck | ideas |
 
 ## Not planned

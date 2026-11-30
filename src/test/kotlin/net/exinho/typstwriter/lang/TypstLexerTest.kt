@@ -3,6 +3,7 @@ package net.exinho.typstwriter.lang
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import net.exinho.typstwriter.lang.TypstTokenTypes as T
 
@@ -251,5 +252,35 @@ class TypstLexerTest {
     @Test
     fun `unicode escapes`() {
         assertEquals(listOf("\\u{1F600}"), textsOf(T.ESCAPE, "a \\u{1F600} b"))
+    }
+
+    @Test
+    fun `the showcase example lexes completely and restarts consistently`() {
+        val files = java.io.File("examples/showcase").walkTopDown().filter { it.extension == "typ" }.toList()
+        assertTrue("no example files found", files.size >= 5)
+        for (file in files) {
+            val text = file.readText()
+            assertEquals("coverage of ${file.path}", text, lex(text).joinToString("") { it.second })
+            val lexer = TypstLexer()
+            lexer.start(text)
+            val all = mutableListOf<Triple<Int, Int, IElementType>>()
+            val states = mutableListOf<Int>()
+            while (lexer.tokenType != null) {
+                all += Triple(lexer.tokenStart, lexer.tokenEnd, lexer.tokenType!!)
+                states += lexer.state
+                lexer.advance()
+            }
+            // Restarting at every 7th token keeps the test fast and still covers all token kinds.
+            for (index in all.indices step 7) {
+                val restarted = TypstLexer()
+                restarted.start(text, all[index].first, text.length, states[index])
+                val rest = mutableListOf<Triple<Int, Int, IElementType>>()
+                while (restarted.tokenType != null) {
+                    rest += Triple(restarted.tokenStart, restarted.tokenEnd, restarted.tokenType!!)
+                    restarted.advance()
+                }
+                assertEquals("restart at token $index of ${file.path}", all.drop(index), rest)
+            }
+        }
     }
 }
