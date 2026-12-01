@@ -3,6 +3,8 @@
 [Typst](https://typst.app) support for IntelliJ IDEA, PyCharm and other JetBrains IDEs, built on the
 [Tinymist](https://github.com/Myriad-Dreamin/tinymist) language server.
 
+![Typst source and live preview side by side](docs/screenshots/split-preview-dark.png)
+
 ## Features
 
 - Syntax highlighting, completion, diagnostics and formatting
