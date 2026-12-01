@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 01.12.2026
 
 First full release. Requires an IntelliJ-based IDE 2026.2 or newer.
 
