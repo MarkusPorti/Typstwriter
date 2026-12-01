@@ -24,6 +24,11 @@
     <depends>com.intellij.modules.lsp</depends>
     <!-- The embedded browser of the preview (a bundled plugin since IDE 2026.2). -->
     <depends>com.intellij.modules.jcef</depends>
+    <!-- Other Typst plugins register the same language ID ("Typst") and the .typ extension; only one
+         of them can be active, so the IDE asks the user to disable one instead of failing at startup. -->
+    <incompatible-with>com.github.pndv.typstrenderer</incompatible-with>
+    <incompatible-with>org.ldemetrios.kvasir</incompatible-with>
+    <incompatible-with>dev.jetplugins.typst</incompatible-with>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Typst"

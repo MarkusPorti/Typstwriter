@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- Typstwriter is now marked as incompatible with other Typst plugins (typst-renderer, Kvasir and Scribe Pro), so the IDE asks to disable one of them instead of failing with "Language with ID 'Typst' is already registered" when both are active.
+
 ## [0.2.0] - 2026-12-01
 
 First full release. Requires an IntelliJ-based IDE 2026.2 or newer.
