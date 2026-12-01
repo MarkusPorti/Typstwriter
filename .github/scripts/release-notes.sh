@@ -23,7 +23,7 @@ if [[ -z "$heading" ]]; then
   exit 1
 fi
 if ! [[ "$heading" =~ \ -\ [0-9]{4}-[0-9]{2}-[0-9]{2} ]]; then
-  echo "The $changelog section for $version has no release date: \"$heading\"." >&2
+  echo "The $changelog section for $version needs a release date in the form YYYY-MM-DD, e.g. \"## [$version] - $(date +%F)\", but is: \"$heading\"." >&2
   exit 1
 fi
 
